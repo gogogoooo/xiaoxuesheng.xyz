@@ -63,7 +63,7 @@ export const labSubjects: SubjectCard[] = [
     title: '物理实验',
     description: '把声音、光、力和运动变成看得见、摸得着的小游戏。',
     href: '/lab/physics',
-    label: '正在准备',
+    label: '1 个实验',
     accent: 'blue',
     ageHint: '建议 6 岁以上',
   },
@@ -91,7 +91,18 @@ export const experimentsBySubject: Record<SubjectSlug, ExperimentCard[]> = {
       status: 'available',
     },
   ],
-  physics: [],
+  physics: [
+    {
+      slug: 'radio-waves',
+      title: '无线电波与相控阵雷达',
+      description: '发出无线电波，转动波束，用回波找小球。',
+      href: '/lab/physics/radio-waves',
+      label: '开始实验',
+      accent: 'blue',
+      ageHint: '建议 6 岁以上',
+      status: 'available',
+    },
+  ],
   chemistry: [],
 };
 

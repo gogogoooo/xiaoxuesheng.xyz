@@ -1,0 +1,45 @@
+.experiment-strip {
+  display:flex;
+  gap:8px;
+  padding:8px 12px;
+  overflow-x:auto;
+  flex-shrink:0;
+  background:#202832;
+  border-bottom:1px solid #3c4a58;
+}
+.experiment-strip button {
+  flex:none;
+  min-height:42px;
+  padding:0 12px;
+  color:#e7edf4;
+  background:#303c49;
+  border:1px solid #566778;
+  border-radius:8px;
+}
+.experiment-strip button[aria-pressed="true"] {
+  background:#21556a;
+  border-color:#88d5ef;
+}
+.lab .magnetic-preview {background-image:none}
+.lab .experiment-details {
+  position:absolute;
+  bottom:200px;
+  left:12px;
+  z-index:5;
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 14px;
+  padding:10px 14px;
+  border:1px solid #607386;
+  border-radius:10px;
+  background:#202832;
+  color:#f0f5fb;
+}
+.lab .experiment-details select {background:#303c49;color:inherit}
+@media (max-width:600px) {
+  .lab .workspace {grid-template-columns:minmax(0,1fr) 112px}
+  .lab .workspace.cabinet-hidden {grid-template-columns:1fr}
+  .lab .desk-bottom .hint {display:none}
+  .lab .selection-tools {flex-wrap:wrap;justify-content:center}
+  .lab .selection-tools button {padding:8px}
+}
