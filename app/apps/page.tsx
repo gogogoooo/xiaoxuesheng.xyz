@@ -28,7 +28,10 @@ export default function AppsPage() {
             <p className="app-demo-card__hint">
               演示账号：wangmin　密码：Demo123! · 刷新恢复演示数据
             </p>
-            <a className="app-demo-card__link" href="/demos/vehicle-dispatch-v3/">
+            <a
+              className="app-demo-card__link"
+              href="/demos/vehicle-dispatch-v3/"
+            >
               打开新版演示 <ArrowUpRight aria-hidden="true" size={18} />
             </a>
           </div>
@@ -124,6 +127,21 @@ export default function AppsPage() {
               一格草坪，一场冒险。 ↗
             </span>
           </a>
+        </section>
+        <section className="app-demo-card" aria-labelledby="marble-title">
+          <div className="app-demo-card__copy">
+            <p className="app-demo-card__eyebrow">04 · 离线搭建小游戏</p>
+            <h2 id="marble-title">弹珠轨道工坊</h2>
+            <p>
+              拖放坡道、漏斗和弹簧，为小球搭一条回家的路。自由搭建，挑战六个小关卡，还能保存自己的轨道作品。
+            </p>
+            <p className="app-demo-card__hint">
+              八种玩具零件 · 拖放搭建 · 支持离线与作品导出
+            </p>
+            <a className="app-demo-card__link" href="/games/marble-workshop/">
+              进入轨道工坊 <ArrowUpRight aria-hidden="true" size={18} />
+            </a>
+          </div>
         </section>
       </main>
     </SiteShell>

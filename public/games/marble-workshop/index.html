@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f4f1e9" />
+    <title>弹珠轨道工坊 · 造物档案馆</title>
+    <link rel="stylesheet" href="style.css?v=1" />
+    <script defer src="physics.js?v=1"></script>
+    <script defer src="game.js?v=1"></script>
+  </head>
+  <body>
+    <header>
+      <a class="back" href="/apps/" aria-label="回到作品集">↖</a>
+      <div class="logo">●<span>╲</span></div>
+      <div>
+        <small>THE LITTLE MAKER SERIES / 003</small>
+        <h1>弹珠轨道工坊</h1>
+      </div>
+      <button id="sound" aria-pressed="false">♫ 声音关</button>
+    </header>
+    <main>
+      <section class="intro">
+        <div>
+          <span class="eyebrow">BUILD · ROLL · WONDER</span>
+          <h2>搭一条小路，<em>让小球去旅行。</em></h2>
+          <p>一块坡道，一声叮咚。今天的小小工程师，就是你。</p>
+        </div>
+        <div class="mode" aria-label="游戏模式">
+          <button id="free" class="active">✳ 自由工坊</button
+          ><button id="challenge">⚑ 小小挑战</button>
+        </div>
+      </section>
+      <nav id="levels" hidden aria-label="挑战关卡"></nav>
+      <section class="workshop">
+        <aside>
+          <div class="box-title">
+            <h3>你的零件盒</h3>
+            <span>拖一块进去 ↘</span>
+          </div>
+          <div id="palette"></div>
+          <p class="aside-note">也可以点零件，再点沙盘放下。</p>
+          <div class="little-note">✦ 每次尝试，<br />都是一个新发现。</div>
+        </aside>
+        <div class="stage">
+          <div class="stage-top">
+            <span id="scene-name">01 / 自由工坊</span><span id="count"></span>
+          </div>
+          <canvas
+            id="world"
+            width="1100"
+            height="650"
+            tabindex="0"
+            aria-label="弹珠搭建沙盘，使用零件盒放置零件，拖动调整，方向键微调选中零件"
+          ></canvas>
+          <div id="selection" hidden>
+            <button id="rotate">↻ 旋转</button><button id="copy">▣ 复制</button
+            ><button id="delete">⌫ 删除</button>
+          </div>
+          <div id="result" hidden role="status">
+            <span id="result-icon">✦</span>
+            <h3 id="result-title"></h3>
+            <p id="result-text"></p>
+            <button id="retry">↺ 再玩一次</button
+            ><button id="keep" hidden>✳ 带到自由工坊</button>
+          </div>
+          <div class="stage-bottom">
+            <span
+              ><i></i>
+              <span id="status">拖动零件，或者先放一颗球试试。</span></span
+            ><span>格子吸附 · 接口自动对齐</span>
+          </div>
+        </div>
+      </section>
+      <section class="controls">
+        <div>
+          <button id="undo">↶ 撤销</button
+          ><button id="clear">▱ 清空搭建</button>
+        </div>
+        <div class="play-controls">
+          <button id="run" class="primary">▶ 放球</button
+          ><button id="pause" disabled>Ⅱ 暂停</button
+          ><button id="stop">↺ 收球</button>
+        </div>
+        <div>
+          <button id="save">♡ 保存作品</button
+          ><button id="works">▦ 我的作品</button>
+        </div>
+      </section>
+      <section class="bottom-note">
+        <span>✎ 小提示：选中零件后可以旋转、复制；搭错了，点一下撤销就好。</span
+        ><span>离线可玩 · 作品保存在这台设备</span>
+      </section>
+    </main>
+    <dialog id="library">
+      <div class="dialog-title">
+        <h2>我的轨道作品</h2>
+        <button id="close-library" aria-label="关闭">×</button>
+      </div>
+      <p>保存你的小小发明，下次接着搭。</p>
+      <div id="saved-list"></div>
+      <div class="file-actions">
+        <button id="export">↓ 导出当前作品</button
+        ><label class="file-button"
+          >↑ 导入作品<input
+            id="import"
+            type="file"
+            accept=".json,application/json"
+            hidden
+        /></label>
+      </div>
+    </dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <footer>
+      造物档案馆 / 小小轨道，大大好奇。<span>MARBLE WORKSHOP</span>
+    </footer>
+  </body>
+</html>
