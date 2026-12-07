@@ -51,9 +51,20 @@
       ],
     },
     spring: {
-      name: '弹簧',
+      name: '普通弹簧',
+      description: '被动反弹，越弹越低',
       icon: '↟',
       color: '#ca8091',
+      points: [
+        [-35, 0],
+        [35, 0],
+      ],
+    },
+    launcher: {
+      name: '弹射器',
+      description: '主动加速，可以弹得更高',
+      icon: '⇈',
+      color: '#d8874e',
       points: [
         [-35, 0],
         [35, 0],
@@ -109,6 +120,7 @@
       lost: false,
       rung: [],
       springs: [],
+      launchers: [],
       events: [],
     };
   }
@@ -159,14 +171,20 @@
           const v = b.vx * nx + b.vy * ny;
           if (v < 0) {
             const bounce =
-              p.type === 'spring' && ny < -0.4
+              p.type === 'launcher' && ny < -0.4
                 ? Math.max(430, -v * 0.9)
-                : -v * 0.08;
+                : p.type === 'spring' && ny < -0.4
+                  ? -v * 0.9
+                  : -v * 0.08;
             b.vx += (bounce - v) * nx;
             b.vy += (bounce - v) * ny;
             if (p.type === 'spring' && ny < -0.4) {
               b.events.push('spring');
               if (!b.springs.includes(p.id)) b.springs.push(p.id);
+            }
+            if (p.type === 'launcher' && ny < -0.4) {
+              b.events.push('launcher');
+              if (!b.launchers.includes(p.id)) b.launchers.push(p.id);
             }
           }
           b.vx *= 0.9995;
@@ -251,15 +269,15 @@
     },
     {
       name: '跳起来',
-      hint: '用弹簧把球弹起来，接住后送进高处的杯子。',
-      stock: ['spring', 'slope', 'funnel', 'curve'],
+      hint: '用弹射器给小球增加动力，把它送进高处的杯子。',
+      stock: ['spring', 'launcher', 'slope', 'funnel', 'curve'],
       scene: [part(1, 'spawn', 300, 100), part(2, 'cup', 470, 260)],
       fixed: [1, 2],
-      spring: true,
-      solution: [part(10, 'spring', 280, 290, Math.PI / 6)],
+      launcher: true,
+      solution: [part(10, 'launcher', 280, 290, Math.PI / 6)],
       clues: [
         '先在起点下面接住落下的小球。',
-        '把弹簧朝右转两次，小球就会向右上方弹起。',
+        '把弹射器朝右转两次，小球就会向右上方弹起；普通弹簧不会额外加速。',
       ],
     },
     {
@@ -281,7 +299,15 @@
     {
       name: '我的游乐园',
       hint: '组合坡道、铃铛和漏斗，让小球响铃后回家。',
-      stock: ['straight', 'slope', 'curve', 'funnel', 'spring', 'bell'],
+      stock: [
+        'straight',
+        'slope',
+        'curve',
+        'funnel',
+        'spring',
+        'launcher',
+        'bell',
+      ],
       scene: [part(1, 'spawn', 210, 75), part(2, 'cup', 850, 490)],
       fixed: [1, 2],
       bells: 1,
@@ -335,13 +361,13 @@
       !!b?.won &&
       (!l ||
         (b.rung.length >= (l.bells || 0) &&
-          (!l.spring || b.springs.length > 0)))
+          (!l.launcher || b.launchers.length > 0)))
     );
   }
   function validate(value) {
     if (
       !value ||
-      value.version !== 1 ||
+      ![1, 2].includes(value.version) ||
       !Array.isArray(value.parts) ||
       value.parts.length > 160
     )
@@ -372,7 +398,7 @@
       throw Error('作品需要一个放球器和至少一个终点杯。');
     return value.parts.map((p) => ({
       id: p.id,
-      type: p.type,
+      type: value.version === 1 && p.type === 'spring' ? 'launcher' : p.type,
       x: p.x,
       y: p.y,
       angle: p.angle,

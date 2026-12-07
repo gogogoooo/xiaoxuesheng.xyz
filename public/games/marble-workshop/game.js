@@ -50,7 +50,7 @@
     saveTimer = setTimeout(() => {
       if (level < 0)
         try {
-          localStorage.setItem(DRAFT, JSON.stringify({ version: 1, parts }));
+          localStorage.setItem(DRAFT, JSON.stringify({ version: 2, parts }));
         } catch {
           toast('自动保存不可用，可以导出作品文件。');
         }
@@ -168,6 +168,25 @@
       target.stroke();
       target.fillStyle = '#eac7ce';
       target.fillRect(-32, 34, 64, 7);
+    }
+    if (p.type === 'launcher') {
+      target.fillStyle = '#edb779';
+      target.fillRect(-30, 14, 60, 24);
+      target.fillStyle = '#ac6540';
+      target.fillRect(-36, 34, 72, 7);
+      target.strokeStyle = '#bc6c34';
+      target.lineWidth = 4;
+      target.beginPath();
+      target.moveTo(0, 22);
+      target.lineTo(0, -24);
+      target.moveTo(-11, -12);
+      target.lineTo(0, -24);
+      target.lineTo(11, -12);
+      target.stroke();
+      target.fillStyle = '#fff3d4';
+      target.beginPath();
+      target.arc(18, 25, 4, 0, Math.PI * 2);
+      target.fill();
     }
     if (p.type === 'bell') {
       target.fillStyle = t.color;
@@ -386,10 +405,16 @@
       button.className = 'part';
       button.dataset.type = type;
       button.setAttribute('aria-label', `添加${M.TYPES[type].name}`);
+      if (M.TYPES[type].description) button.title = M.TYPES[type].description;
       button.append(thumbnail(type));
       const label = document.createElement('span');
       label.textContent = M.TYPES[type].name;
       button.append(label);
+      if (M.TYPES[type].description) {
+        const note = document.createElement('small');
+        note.textContent = type === 'spring' ? '越弹越低' : '主动加速';
+        button.append(note);
+      }
       button.addEventListener('pointerdown', (e) => {
         if (running) {
           toast('先收球，再调整轨道吧。');
@@ -618,7 +643,7 @@
   function switchMode(next, keep = false) {
     if (level < 0 && next >= 0)
       try {
-        localStorage.setItem(DRAFT, JSON.stringify({ version: 1, parts }));
+        localStorage.setItem(DRAFT, JSON.stringify({ version: 2, parts }));
       } catch {}
     stop();
     trail = [];
@@ -785,15 +810,15 @@
     $('result-title').textContent = win
       ? '小球到家啦！'
       : b.won
-        ? level >= 0 && M.LEVELS[level].spring
-          ? '试试弹簧的力量吧'
+        ? level >= 0 && M.LEVELS[level].launcher
+          ? '试试弹射器的力量吧'
           : '还有铃铛没响哦'
         : '再搭一小步，试试看';
     $('result-text').textContent = win
       ? `叮咚！这趟旅行用了 ${b.elapsed.toFixed(1)} 秒。你可以继续改造这条小路。`
       : b.won
-        ? level >= 0 && M.LEVELS[level].spring
-          ? '这一关需要让小球先被弹簧弹起来，再回家。'
+        ? level >= 0 && M.LEVELS[level].launcher
+          ? '这一关需要让小球先被弹射器加速，再回家。'
           : '调整路线，让小球经过关卡要求的铃铛再回家。'
         : '轨道保留着。收球后移动一块零件，再放一次球吧。';
     $('keep').hidden = !(win && level >= 0);
@@ -875,7 +900,7 @@
   }
   $('save').onclick = () => {
     try {
-      M.validate({ version: 1, parts });
+      M.validate({ version: 2, parts });
       const saved = read(STORAGE, []);
       if (!Array.isArray(saved))
         throw Error('作品库读取失败，请导出当前作品。');
@@ -884,7 +909,7 @@
         return;
       }
       saved.push({
-        version: 1,
+        version: 2,
         name: `我的轨道 · ${new Date().toLocaleString('zh-CN')}`,
         parts: clone(parts),
       });
@@ -901,9 +926,9 @@
   $('close-library').onclick = () => $('library').close();
   $('export').onclick = () => {
     try {
-      M.validate({ version: 1, parts });
+      M.validate({ version: 2, parts });
       const url = URL.createObjectURL(
-        new Blob([JSON.stringify({ version: 1, parts }, null, 2)], {
+        new Blob([JSON.stringify({ version: 2, parts }, null, 2)], {
           type: 'application/json',
         }),
       );
@@ -970,6 +995,7 @@
       recordTrace(dt);
       if (b.events.includes('bell')) beep(760);
       if (b.events.includes('spring')) beep(480);
+      if (b.events.includes('launcher')) beep(620);
       if (b.won || b.lost) result();
     }
     if (replaying && trail.length) {

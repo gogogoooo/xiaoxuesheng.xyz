@@ -74,6 +74,11 @@
     order: 1;
   }
 }
+.part small {
+  font-size: 8px;
+  letter-spacing: 0;
+  color: #8f9283;
+}
 :root {
   font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
   color: #354e4a;

@@ -136,7 +136,7 @@ export default function AppsPage() {
               拖放坡道、漏斗和弹簧，为小球搭一条回家的路。自由搭建，挑战六个小关卡，还能保存自己的轨道作品。
             </p>
             <p className="app-demo-card__hint">
-              八种玩具零件 · 拖放搭建 · 支持离线与作品导出
+              九种玩具零件 · 普通弹簧与弹射器 · 支持离线与作品导出
             </p>
             <a className="app-demo-card__link" href="/games/marble-workshop/">
               进入轨道工坊 <ArrowUpRight aria-hidden="true" size={18} />

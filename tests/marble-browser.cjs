@@ -23,7 +23,7 @@ const fs = require('node:fs');
     await page.goto(url);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
-    assert.equal(await page.locator('.part').count(), 8);
+    assert.equal(await page.locator('.part').count(), 9);
     await page.locator('#run').click();
     await page
       .locator('#result-title')
@@ -71,13 +71,11 @@ const fs = require('node:fs');
     await page.locator('#free').click();
     assert.match(await page.locator('#count').textContent(), /11 \/ 160/);
     await page.locator('#works').click();
-    await page
-      .locator('#import')
-      .setInputFiles({
-        name: 'bad.json',
-        mimeType: 'application/json',
-        buffer: Buffer.from('{"version":1,"parts":[]}'),
-      });
+    await page.locator('#import').setInputFiles({
+      name: 'bad.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from('{"version":1,"parts":[]}'),
+    });
     await page.waitForFunction(() =>
       document.getElementById('toast').textContent.includes('需要'),
     );

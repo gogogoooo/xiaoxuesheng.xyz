@@ -97,13 +97,60 @@ test('作品导入验证边界、类型、重复 id 和起终点', () => {
   );
   assert.throws(() => M.validate({ ...data, parts: [] }));
 });
-test('八种零件与六个挑战完整，每个挑战文件符合场景约束', () => {
-  assert.equal(Object.keys(M.TYPES).length, 8);
+test('九种零件与六个挑战完整，每个挑战文件符合场景约束', () => {
+  assert.equal(Object.keys(M.TYPES).length, 9);
   assert.equal(M.LEVELS.length, 6);
   for (const l of M.LEVELS) {
     assert.ok(M.validate({ version: 1, parts: l.scene }));
     for (const type of l.stock) assert.ok(M.TYPES[type]);
   }
+});
+test('普通弹簧不会增加能量，低处落球不会反弹到起点上方', () => {
+  for (const fps of [30, 60, 120])
+    for (const drop of [30, 100, 250]) {
+      const scene = [
+        { id: 1, type: 'spawn', x: 500, y: 400 - drop, angle: 0 },
+        { id: 2, type: 'spring', x: 500, y: 400, angle: 0 },
+      ];
+      const b = M.ball(scene);
+      let hit = false,
+        apex = Infinity;
+      for (let i = 0; i < fps * 8; i++) {
+        M.tick(b, scene, 1 / fps);
+        if (b.springs.length) hit = true;
+        if (hit) apex = Math.min(apex, b.y);
+      }
+      assert.ok(hit);
+      assert.ok(
+        apex > 400 - drop,
+        `普通弹簧 ${fps}fps 落差${drop}，最高点${apex}`,
+      );
+      assert.equal(b.launchers.length, 0);
+    }
+});
+test('弹射器主动加速，可从低处弹得比起点更高', () => {
+  const scene = [
+    { id: 1, type: 'spawn', x: 500, y: 370, angle: 0 },
+    { id: 2, type: 'launcher', x: 500, y: 400, angle: 0 },
+  ];
+  const b = M.ball(scene);
+  let apex = Infinity;
+  for (let i = 0; i < 360; i++) {
+    M.tick(b, scene, 1 / 120);
+    if (b.launchers.length) apex = Math.min(apex, b.y);
+  }
+  assert.ok(apex < 300);
+  assert.equal(b.springs.length, 0);
+  assert.equal(b.launchers.length, 1);
+});
+test('旧版有动力弹簧迁移为弹射器，新版普通弹簧保留类型', () => {
+  const parts = [
+    ...M.demo(),
+    { id: 20, type: 'spring', x: 500, y: 500, angle: 0 },
+  ];
+  assert.equal(M.validate({ version: 1, parts }).at(-1).type, 'launcher');
+  assert.equal(M.validate({ version: 2, parts }).at(-1).type, 'spring');
+  assert.throws(() => M.validate({ version: 3, parts }));
 });
 test('首次打开的示例轨道可以敲铃并到家', () => {
   const scene = M.demo(),
