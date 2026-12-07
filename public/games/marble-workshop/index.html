@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f4f1e9" />
     <title>弹珠轨道工坊 · 造物档案馆</title>
-    <link rel="stylesheet" href="style.css?v=1" />
-    <script defer src="physics.js?v=1"></script>
-    <script defer src="game.js?v=1"></script>
+    <link rel="stylesheet" href="style.css?v=2" />
+    <script defer src="physics.js?v=2"></script>
+    <script defer src="game.js?v=2"></script>
   </head>
   <body>
     <header>
@@ -32,6 +32,14 @@
         </div>
       </section>
       <nav id="levels" hidden aria-label="挑战关卡"></nav>
+      <section id="hint-panel" hidden aria-label="分步关卡提示">
+        <div>
+          <strong id="hint-title">先自己试试</strong>
+          <p id="hint-text" aria-live="polite"></p>
+        </div>
+        <button id="hint-next">☀ 给我一点提示</button>
+        <button id="apply-reference" hidden>照着参考搭好</button>
+      </section>
       <section class="workshop">
         <aside>
           <div class="box-title">
@@ -68,7 +76,9 @@
             <span
               ><i></i>
               <span id="status">拖动零件，或者先放一颗球试试。</span></span
-            ><span>格子吸附 · 接口自动对齐</span>
+            ><span id="connection-status" role="status"
+              >格子吸附 · 接口自动对齐</span
+            >
           </div>
         </div>
       </section>
@@ -86,6 +96,22 @@
           <button id="save">♡ 保存作品</button
           ><button id="works">▦ 我的作品</button>
         </div>
+      </section>
+      <section class="replay-tools" aria-label="上一次小球轨迹">
+        <button id="trail-toggle" aria-pressed="true">⌁ 轨迹开</button>
+        <button id="replay" disabled>▷ 回放上一次</button>
+        <input
+          id="replay-position"
+          type="range"
+          min="0"
+          max="0"
+          value="0"
+          aria-label="回放进度"
+          disabled
+        />
+        <span id="replay-label" role="status"
+          >放一颗球，留下它的旅行路线。</span
+        >
       </section>
       <section class="bottom-note">
         <span>✎ 小提示：选中零件后可以旋转、复制；搭错了，点一下撤销就好。</span

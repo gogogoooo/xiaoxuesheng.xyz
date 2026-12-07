@@ -11,6 +11,32 @@ vm.runInContext(
   scope,
 );
 const M = scope.Marble;
+
+test('六关参考解法在不同帧率下都能满足真实通关条件', () => {
+  for (let index = 0; index < M.LEVELS.length; index++) {
+    const l = M.LEVELS[index],
+      scene = [...l.scene, ...l.solution];
+    M.validate({ version: 1, parts: scene });
+    for (const fps of [30, 60, 120]) {
+      const b = M.ball(scene);
+      for (let i = 0; i < fps * 30 && !b.won && !b.lost; i++)
+        M.tick(b, scene, 1 / fps);
+      assert.ok(M.completed(index, b), `${l.name} @ ${fps}fps`);
+    }
+  }
+});
+test('连接吸附只接受轨道外部接口，支持旋转并返回最近偏移', () => {
+  const a = { id: 1, type: 'slope', x: 100, y: 100, angle: 0 };
+  const b = { id: 2, type: 'slope', x: 245, y: 140, angle: 0 };
+  const c = M.connection(b, [a, b]);
+  assert.equal(c.distance, 5);
+  assert.equal(c.dx, -5);
+  const curve = { id: 3, type: 'curve', x: 500, y: 200, angle: Math.PI / 2 };
+  assert.equal(M.endpoints(curve).length, 2);
+  assert.ok(Math.abs(M.endpoints(curve)[0].x - 532) < 0.001);
+  assert.equal(M.endpoints({ id: 4, type: 'funnel', x: 0, y: 0 }).length, 0);
+  assert.equal(M.connection(b, [b]), null);
+});
 test('斜坡让弹珠向下滚动，所有坐标保持有限', () => {
   const scene = [
     { id: 1, type: 'spawn', x: 500, y: 70, angle: 0 },

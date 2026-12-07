@@ -21,6 +21,14 @@
     toastTimer,
     saveTimer,
     finished = false;
+  let trail = [],
+    replayIndex = 0,
+    replaying = false,
+    showTrail = true,
+    traceClock = 0,
+    hintStep = 0,
+    snapFeedback = null,
+    snapKey = null;
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const STORAGE = 'marble-workshop-v1',
     DRAFT = 'marble-workshop-draft-v1';
@@ -57,10 +65,12 @@
     paused = false;
     b = null;
     finished = false;
+    replaying = false;
     $('result').hidden = true;
     $('pause').disabled = true;
     $('pause').textContent = 'Ⅱ 暂停';
     $('run').textContent = '▶ 放球';
+    syncReplay();
   }
   function update() {
     const p = parts.find((p) => p.id === selected);
@@ -74,6 +84,18 @@
         : M.LEVELS[level].hint;
   }
   function changed() {
+    snapFeedback = null;
+    const p = parts.find((p) => p.id === selected);
+    const c = p && M.connection(p, parts, 1);
+    const key = c ? `${p.id}:${c.otherId}` : null;
+    if (key && key !== snapKey) beep(980);
+    snapKey = key;
+    $('connection-status').textContent = c
+      ? '✓ 接口接好啦！'
+      : p && M.endpoints(p).length
+        ? '空心圆是接口，靠近另一条轨道试试。'
+        : '格子吸附 · 接口自动对齐';
+    $('connection-status').classList.toggle('connected', !!c);
     persist();
     update();
   }
@@ -223,7 +245,90 @@
     }
     ctx.fillStyle = '#dbe5d5';
     ctx.fillRect(0, M.H - 13, M.W, 13);
+    if (showTrail && trail.length > 1) {
+      ctx.save();
+      ctx.setLineDash([4, 7]);
+      path(trail, 3, '#799fa980');
+      ctx.setLineDash([]);
+      if (!running || finished) {
+        const end = trail[trail.length - 1];
+        ctx.strokeStyle = '#c77f67';
+        ctx.lineWidth = 2;
+        if (end.lost) {
+          ctx.beginPath();
+          ctx.arc(end.x, end.y, 15, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.font = '13px sans-serif';
+          ctx.fillStyle = '#ad6d54';
+          ctx.fillText(
+            '从这里继续找一找',
+            Math.min(M.W - 140, end.x + 20),
+            Math.max(25, end.y - 15),
+          );
+        }
+      }
+      ctx.restore();
+    }
+    if (level >= 0 && hintStep >= 2 && !running) {
+      ctx.save();
+      ctx.globalAlpha = 0.28;
+      const refs = M.LEVELS[level].solution;
+      (hintStep === 2 ? refs.slice(0, 1) : refs).forEach((p) =>
+        drawPart({ ...p, id: -1 }),
+      );
+      ctx.restore();
+      const p = refs[0];
+      ctx.strokeStyle = '#ca9c4e';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.strokeRect(p.x - 80, p.y - 48, 160, 96);
+      ctx.setLineDash([]);
+    }
     parts.forEach((p) => drawPart(p));
+    const active = parts.find((p) => p.id === selected);
+    if (active && !running) {
+      for (const endpoint of M.endpoints(active)) {
+        let nearest = null;
+        for (const other of parts)
+          if (other.id !== active.id)
+            for (const q of M.endpoints(other)) {
+              const d = Math.hypot(endpoint.x - q.x, endpoint.y - q.y);
+              if (d < 30 && (!nearest || d < nearest.d)) nearest = { q, d };
+            }
+        const joined = nearest?.d < 1;
+        ctx.save();
+        ctx.strokeStyle = joined ? '#389568' : '#c99e4f';
+        ctx.fillStyle = joined ? '#75c697' : '#fff9e7';
+        ctx.lineWidth = 2;
+        if (nearest && !joined) {
+          ctx.setLineDash([3, 3]);
+          path([endpoint, nearest.q], 2, '#c99e4f');
+          ctx.setLineDash([]);
+        }
+        ctx.beginPath();
+        ctx.arc(endpoint.x, endpoint.y, joined ? 7 : 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    if (snapFeedback) {
+      ctx.strokeStyle = '#66b993';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(snapFeedback.x, snapFeedback.y, 13, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if ((!running || finished) && trail.length && showTrail) {
+      const point = trail[replayIndex] || trail[trail.length - 1];
+      ctx.fillStyle = '#78a9b7';
+      ctx.strokeStyle = '#f8ffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, M.R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
     if (b) {
       ctx.save();
       ctx.translate(b.x, b.y);
@@ -247,7 +352,7 @@
       ctx.stroke();
       ctx.restore();
     }
-    if (b?.won && finished) {
+    if (M.completed(level, b) && finished) {
       ctx.fillStyle = '#dca94d';
       for (let i = 0; i < 24; i++) {
         const x = (i * 157) % M.W,
@@ -318,23 +423,18 @@
   function snapped(p, point) {
     p.x = Math.round(clamp(point.x, M.W) / 10) * 10;
     p.y = Math.round(clamp(point.y, M.H) / 10) * 10;
-    const own = M.segments(p).flat();
-    let best = 19,
-      offset = null;
-    for (const other of parts) {
-      if (other.id === p.id) continue;
-      for (const a of own)
-        for (const b of M.segments(other).flat()) {
-          const d = Math.hypot(a.x - b.x, a.y - b.y);
-          if (d < best) {
-            best = d;
-            offset = { x: b.x - a.x, y: b.y - a.y };
-          }
-        }
-    }
-    if (offset) {
-      p.x += offset.x;
-      p.y += offset.y;
+    const c = M.connection(p, parts);
+    snapFeedback = null;
+    if (
+      c &&
+      p.x + c.dx >= 35 &&
+      p.x + c.dx <= M.W - 35 &&
+      p.y + c.dy >= 35 &&
+      p.y + c.dy <= M.H - 35
+    ) {
+      p.x += c.dx;
+      p.y += c.dy;
+      snapFeedback = c.b;
     }
   }
   function place(type, point) {
@@ -483,6 +583,11 @@
       return;
     }
     stop();
+    trail = [];
+    replaying = false;
+    replayIndex = 0;
+    traceClock = 0;
+    syncReplay();
     running = true;
     b = M.ball(parts);
     selected = null;
@@ -516,6 +621,13 @@
         localStorage.setItem(DRAFT, JSON.stringify({ version: 1, parts }));
       } catch {}
     stop();
+    trail = [];
+    replaying = false;
+    replayIndex = 0;
+    hintStep = 0;
+    snapFeedback = null;
+    snapKey = null;
+    syncReplay();
     level = next;
     selected = null;
     pending = null;
@@ -535,6 +647,7 @@
     $('free').classList.toggle('active', level < 0);
     $('challenge').classList.toggle('active', level >= 0);
     $('levels').hidden = level < 0;
+    $('hint-panel').hidden = level < 0;
     $('scene-name').textContent =
       level < 0
         ? '01 / 自由工坊'
@@ -544,6 +657,7 @@
       .forEach((el, i) => el.classList.toggle('active', i === level));
     palette();
     update();
+    updateHint();
   }
   $('free').onclick = () => switchMode(-1);
   $('challenge').onclick = () => switchMode(0);
@@ -553,24 +667,153 @@
     btn.onclick = () => switchMode(i);
     $('levels').append(btn);
   });
+  function markProgress() {
+    const progress = read('marble-progress-v1', []);
+    document.querySelectorAll('#levels button').forEach((button, i) => {
+      const done = Array.isArray(progress) && progress.includes(i);
+      button.textContent = `${done ? '✓ ' : ''}${i + 1} · ${M.LEVELS[i].name}`;
+      button.setAttribute(
+        'aria-label',
+        `${M.LEVELS[i].name}${done ? '，已完成' : ''}`,
+      );
+    });
+  }
+  function updateHint() {
+    if (level < 0) return;
+    const l = M.LEVELS[level];
+    $('hint-title').textContent = [
+      '先自己试试',
+      '提示 1 · 找方向',
+      '提示 2 · 找位置',
+      '提示 3 · 看参考',
+    ][hintStep];
+    $('hint-text').textContent =
+      hintStep === 0
+        ? l.hint
+        : hintStep === 1
+          ? l.clues[0]
+          : hintStep === 2
+            ? l.clues[1]
+            : '半透明零件是一种参考搭法。你可以照着搭，也可以用自己的办法。';
+    $('hint-next').textContent = [
+      '☀ 给我一点提示',
+      '⌖ 看看摆放位置',
+      '✦ 看完整参考',
+      '✦ 已显示完整参考',
+    ][hintStep];
+    $('hint-next').disabled = hintStep === 3;
+    $('apply-reference').hidden = hintStep < 3;
+  }
+  $('hint-next').onclick = () => {
+    hintStep = Math.min(3, hintStep + 1);
+    updateHint();
+  };
+  $('apply-reference').onclick = () => {
+    if (running && !finished) {
+      toast('先收球，再试试参考搭法。');
+      return;
+    }
+    stop();
+    checkpoint();
+    const l = M.LEVELS[level];
+    parts = [...clone(l.scene), ...clone(l.solution)];
+    uid = Math.max(...parts.map((p) => p.id)) + 1;
+    selected = null;
+    changed();
+    toast('参考轨道搭好了，点放球观察；也可以撤销。');
+  };
+  function syncReplay() {
+    const ready = trail.length > 1 && (!running || finished);
+    $('replay').disabled = !ready;
+    $('replay-position').disabled = !ready;
+    $('replay-position').max = Math.max(0, trail.length - 1);
+    $('replay-position').value = replayIndex;
+    $('replay').textContent = replaying ? 'Ⅱ 暂停回放' : '▷ 回放上一次';
+    $('replay-label').textContent = trail.length
+      ? `上次轨迹 · ${(trail[replayIndex]?.t || 0).toFixed(1)} / ${trail[trail.length - 1].t.toFixed(1)} 秒${replaying ? ' · 回放中' : ''}`
+      : '放一颗球，留下它的旅行路线。';
+  }
+  $('trail-toggle').onclick = () => {
+    showTrail = !showTrail;
+    if (!showTrail) replaying = false;
+    $('trail-toggle').textContent = showTrail ? '⌁ 轨迹开' : '⌁ 轨迹关';
+    $('trail-toggle').setAttribute('aria-pressed', String(showTrail));
+    syncReplay();
+  };
+  $('replay').onclick = () => {
+    if (!trail.length) return;
+    if (finished) {
+      stop();
+      update();
+    }
+    if (!showTrail) $('trail-toggle').click();
+    if (!replaying && replayIndex === trail.length - 1) replayIndex = 0;
+    traceClock = 0;
+    replaying = !replaying;
+    syncReplay();
+  };
+  $('replay-position').oninput = (e) => {
+    if (finished) {
+      stop();
+      update();
+    }
+    replaying = false;
+    replayIndex = Number(e.target.value);
+    traceClock = 0;
+    if (!showTrail) $('trail-toggle').click();
+    syncReplay();
+  };
+  function recordTrace(dt) {
+    traceClock += dt;
+    if (
+      (traceClock >= 1 / 30 || !trail.length || b.won || b.lost) &&
+      b.x >= 0 &&
+      b.x <= M.W &&
+      b.y >= 0 &&
+      b.y <= M.H
+    ) {
+      trail.push({ x: b.x, y: b.y, t: b.elapsed });
+      traceClock = 0;
+      if (trail.length > 1000) trail.shift();
+      replayIndex = trail.length - 1;
+    }
+  }
   function result() {
     finished = true;
-    const bells = level < 0 ? 0 : M.LEVELS[level].bells || 0;
-    const win = b.won && b.rung.length >= bells;
+    const win = M.completed(level, b);
     $('result-icon').textContent = win ? '✦' : '↺';
     $('result-title').textContent = win
       ? '小球到家啦！'
       : b.won
-        ? '还有铃铛没响哦'
+        ? level >= 0 && M.LEVELS[level].spring
+          ? '试试弹簧的力量吧'
+          : '还有铃铛没响哦'
         : '再搭一小步，试试看';
     $('result-text').textContent = win
       ? `叮咚！这趟旅行用了 ${b.elapsed.toFixed(1)} 秒。你可以继续改造这条小路。`
       : b.won
-        ? '调整路线，让小球经过两只铃铛再回家。'
+        ? level >= 0 && M.LEVELS[level].spring
+          ? '这一关需要让小球先被弹簧弹起来，再回家。'
+          : '调整路线，让小球经过关卡要求的铃铛再回家。'
         : '轨道保留着。收球后移动一块零件，再放一次球吧。';
     $('keep').hidden = !(win && level >= 0);
     $('result').hidden = false;
     beep(win ? 880 : 330);
+    if (win && level >= 0) {
+      const progress = read('marble-progress-v1', []);
+      if (Array.isArray(progress) && !progress.includes(level)) {
+        progress.push(level);
+        try {
+          localStorage.setItem('marble-progress-v1', JSON.stringify(progress));
+        } catch {}
+      }
+      markProgress();
+    }
+    if (trail.length) {
+      trail[trail.length - 1].lost = b.lost;
+      replayIndex = trail.length - 1;
+      syncReplay();
+    }
   }
   $('retry').onclick = () => {
     stop();
@@ -724,13 +967,30 @@
     last = time;
     if (running && !paused && !finished) {
       M.tick(b, parts, dt);
+      recordTrace(dt);
       if (b.events.includes('bell')) beep(760);
       if (b.events.includes('spring')) beep(480);
       if (b.won || b.lost) result();
+    }
+    if (replaying && trail.length) {
+      traceClock += dt;
+      while (
+        replayIndex < trail.length - 1 &&
+        traceClock >= trail[replayIndex + 1].t - trail[replayIndex].t
+      ) {
+        traceClock -= trail[replayIndex + 1].t - trail[replayIndex].t;
+        replayIndex++;
+      }
+      if (replayIndex >= trail.length - 1) {
+        replaying = false;
+        traceClock = 0;
+      }
+      syncReplay();
     }
     render();
     requestAnimationFrame(frame);
   }
   switchMode(-1);
+  markProgress();
   requestAnimationFrame(frame);
 })();

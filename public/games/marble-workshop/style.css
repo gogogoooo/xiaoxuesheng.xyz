@@ -1,3 +1,79 @@
+#hint-panel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fff8e3;
+  border: 1px solid #e7dab7;
+  border-radius: 15px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+}
+#hint-panel > div {
+  flex: 1;
+}
+#hint-title {
+  font-size: 13px;
+  color: #87703e;
+}
+#hint-text {
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 6px 0 0;
+  color: #8c8062;
+}
+#hint-panel button {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.replay-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid #dedfd3;
+  padding: 12px 0 18px;
+}
+.replay-tools button {
+  font-size: 11px;
+  padding: 9px 12px;
+}
+.replay-tools input {
+  width: 160px;
+  accent-color: #668f8d;
+}
+.replay-tools span {
+  font-size: 11px;
+  color: #7f8e88;
+  flex: 1;
+  min-width: 180px;
+}
+#connection-status {
+  color: #528777;
+}
+#connection-status.connected {
+  font-weight: 600;
+  color: #338661;
+}
+@media (max-width: 620px) {
+  #hint-panel {
+    flex-wrap: wrap;
+    padding: 12px;
+    gap: 8px;
+  }
+  #hint-panel > div {
+    flex-basis: 100%;
+  }
+  .replay-tools {
+    gap: 8px;
+  }
+  .replay-tools span {
+    flex-basis: 100%;
+  }
+  .replay-tools input {
+    width: 100%;
+    order: 1;
+  }
+}
 :root {
   font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
   color: #354e4a;

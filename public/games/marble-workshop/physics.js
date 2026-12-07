@@ -108,6 +108,7 @@
       won: false,
       lost: false,
       rung: [],
+      springs: [],
       events: [],
     };
   }
@@ -163,7 +164,10 @@
                 : -v * 0.08;
             b.vx += (bounce - v) * nx;
             b.vy += (bounce - v) * ny;
-            if (p.type === 'spring' && ny < -0.4) b.events.push('spring');
+            if (p.type === 'spring' && ny < -0.4) {
+              b.events.push('spring');
+              if (!b.springs.includes(p.id)) b.springs.push(p.id);
+            }
           }
           b.vx *= 0.9995;
         }
@@ -195,6 +199,11 @@
       stock: ['slope'],
       scene: [part(1, 'spawn', 410, 150), part(2, 'cup', 530, 360)],
       fixed: [1, 2],
+      solution: [part(10, 'slope', 420, 260)],
+      clues: [
+        '先看看小球会直直落到哪里。',
+        '把一块坡道放在起点下方，让它朝杯子方向倾斜。',
+      ],
     },
     {
       name: '跨过小河',
@@ -206,6 +215,15 @@
         part(3, 'cup', 780, 490),
       ],
       fixed: [1, 2, 3],
+      solution: [
+        part(10, 'slope', 390, 220),
+        part(11, 'slope', 530, 260),
+        part(12, 'slope', 620, 300, Math.PI / 12),
+      ],
+      clues: [
+        '沿着现有坡道继续向右搭。',
+        '最后一块坡道稍微转一下，让小球朝杯口落下。',
+      ],
     },
     {
       name: '叮叮当',
@@ -219,6 +237,17 @@
       ],
       fixed: [1, 2, 3, 4],
       bells: 2,
+      solution: [
+        part(10, 'slope', 250, 160),
+        part(11, 'slope', 390, 200),
+        part(12, 'slope', 530, 240),
+        part(13, 'slope', 670, 280),
+        part(14, 'funnel', 835, 362),
+      ],
+      clues: [
+        '铃铛不用接住球，经过它身边就会响。',
+        '用连续的坡道经过两只铃铛，再用漏斗接住小球。',
+      ],
     },
     {
       name: '跳起来',
@@ -226,6 +255,12 @@
       stock: ['spring', 'slope', 'funnel', 'curve'],
       scene: [part(1, 'spawn', 300, 100), part(2, 'cup', 470, 260)],
       fixed: [1, 2],
+      spring: true,
+      solution: [part(10, 'spring', 280, 290, Math.PI / 6)],
+      clues: [
+        '先在起点下面接住落下的小球。',
+        '把弹簧朝右转两次，小球就会向右上方弹起。',
+      ],
     },
     {
       name: '接住啦',
@@ -237,15 +272,72 @@
         part(3, 'cup', 640, 480),
       ],
       fixed: [1, 2, 3],
+      solution: [part(10, 'slope', 400, 210), part(11, 'funnel', 640, 380)],
+      clues: [
+        '让小球先沿坡道向右滚。',
+        '把漏斗放在杯子上面，接住从左边飞来的小球。',
+      ],
     },
     {
       name: '我的游乐园',
-      hint: '组合零件，让小球响铃、弹跳，最后回家。',
+      hint: '组合坡道、铃铛和漏斗，让小球响铃后回家。',
       stock: ['straight', 'slope', 'curve', 'funnel', 'spring', 'bell'],
-      scene: [part(1, 'spawn', 180, 80), part(2, 'cup', 850, 490)],
+      scene: [part(1, 'spawn', 210, 75), part(2, 'cup', 850, 490)],
       fixed: [1, 2],
+      bells: 1,
+      solution: [
+        part(10, 'slope', 250, 160),
+        part(11, 'slope', 390, 200),
+        part(12, 'slope', 530, 240),
+        part(13, 'slope', 670, 280),
+        part(14, 'funnel', 835, 362),
+        part(15, 'bell', 500, 218),
+      ],
+      clues: [
+        '先搭一条朝右下方走的长轨道。',
+        '在轨道旁放铃铛，在终点杯上方放漏斗。',
+      ],
     },
   ];
+  // Only the two outer ends of continuous tracks are connectors.
+  // Funnel mouths, spring pads and intermediate curve vertices are not sockets.
+  function endpoints(p) {
+    if (!['straight', 'slope', 'curve'].includes(p.type)) return [];
+    const points = TYPES[p.type].points;
+    return [points[0], points[points.length - 1]].map(([x, y]) => {
+      const q = rotate(x, y, p.angle || 0);
+      return { x: p.x + q.x, y: p.y + q.y };
+    });
+  }
+  function connection(p, scene, threshold = 19) {
+    let best = null;
+    for (const a of endpoints(p))
+      for (const other of scene) {
+        if (other.id === p.id) continue;
+        for (const b of endpoints(other)) {
+          const distance = Math.hypot(a.x - b.x, a.y - b.y);
+          if (distance < threshold && (!best || distance < best.distance))
+            best = {
+              a,
+              b,
+              distance,
+              otherId: other.id,
+              dx: b.x - a.x,
+              dy: b.y - a.y,
+            };
+        }
+      }
+    return best;
+  }
+  function completed(index, b) {
+    const l = LEVELS[index];
+    return (
+      !!b?.won &&
+      (!l ||
+        (b.rung.length >= (l.bells || 0) &&
+          (!l.spring || b.springs.length > 0)))
+    );
+  }
   function validate(value) {
     if (
       !value ||
@@ -298,5 +390,8 @@
     demo,
     LEVELS,
     validate,
+    endpoints,
+    connection,
+    completed,
   };
 })(globalThis);
