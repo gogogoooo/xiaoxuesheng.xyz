@@ -273,28 +273,61 @@
     const bob = prefersReduced ? 0 : Math.sin(elapsed * 6 + z.id) * 2;
     ctx.save();
     ctx.translate(x, y + bob);
-    line(-9, 9, -13, 29, '#455c65', 9);
-    line(10, 9, 13, 29, '#455c65', 9);
-    round(-19, -12, 38, 32, 7, '#5f7480', '#415a61');
-    line(-17, -3, -32, 7, '#abc6a1', 8);
-    line(17, -3, 28, 6, '#abc6a1', 8);
-    circle(0, -29, 18, '#b7cda9', '#82aa8e', 2);
-    round(-12, -30, 25, 9, 4, '#f2e8d3');
-    circle(-7, -35, 3, '#34483b');
-    circle(6, -35, 3, '#34483b');
-    line(-4, -20, 7, -20, '#667959', 2);
-    if (z.type === 'cone') {
+    const worker = z.type === 'cone';
+    const ink = '#394d49';
+    const cloth = worker ? '#cd7748' : '#557e87';
+    ctx.lineCap = 'round';
+    line(-8, 10, -12, 26, '#485768', 8);
+    line(9, 10, 13, 26, '#485768', 8);
+    round(-18, 24, 12, 7, 3, '#584c49', ink);
+    round(7, 24, 12, 7, 3, '#584c49', ink);
+    line(14, -5, 26, 5, '#81a890', 8);
+    round(-17, -13, 34, 33, 9, cloth, ink);
+    if (worker) {
+      line(-8, -8, -7, 12, '#f7d988', 4);
+      line(8, -8, 7, 12, '#f7d988', 4);
+      line(-14, 10, 14, 10, '#f7d988', 4);
+    } else {
+      line(-9, -9, -7, 2, '#344e61', 4);
+      line(9, -9, 7, 2, '#344e61', 4);
+      round(-12, -1, 24, 19, 4, '#3d5970', ink);
+      round(-5, 3, 10, 7, 3, '#66889a');
+      circle(-7, 1, 1.6, '#f0c476');
+      circle(7, 1, 1.6, '#f0c476');
+    }
+    line(-16, -4, -23, 2, cloth, 9);
+    line(-24, 2, -30, 5, '#91b59b', 7);
+    circle(-31, 5, 4, '#a6cab0', ink);
+    circle(1, -29, 17, '#a8c5a3', ink, 2);
+    circle(15, -27, 4, '#8eaf90', ink);
+    ellipse(-8, -31, 7, 6.5, '#fff5db');
+    ellipse(4, -30, 5.5, 5, '#fff5db');
+    circle(-10, -31, 3, ink);
+    circle(2, -30, 2.5, ink);
+    line(-13, -38, -7, -40, ink, 2);
+    line(1, -36, 8, -34, ink, 2);
+    ellipse(-8, -25, 4, 2.5, '#799f80');
+    round(-8, -22, 14, 6, 3, ink);
+    round(-5, -22, 4, 4, 1, '#fff5db');
+    if (worker) {
       ctx.beginPath();
       ctx.moveTo(-17, -44);
-      ctx.lineTo(0, -77);
-      ctx.lineTo(18, -44);
+      ctx.lineTo(-1, -76);
+      ctx.quadraticCurveTo(1, -78, 3, -74);
+      ctx.lineTo(17, -44);
       ctx.closePath();
-      ctx.fillStyle = '#dc8843';
+      ctx.fillStyle = '#e88843';
       ctx.fill();
-      round(-22, -47, 44, 7, 3, '#f4bc67');
-      line(-9, -57, 7, -57, '#f6c481', 2);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = ink;
+      ctx.stroke();
+      line(-5, -61, 6, -61, '#ffe4a5', 4);
+      line(-10, -52, 10, -52, '#ffe4a5', 4);
+      round(-21, -47, 42, 7, 3, '#e99c53', ink);
     } else {
-      round(-17, -51, 34, 10, 5, '#765f65');
+      round(-14, -50, 29, 12, 6, '#795c75', ink);
+      line(-7, -46, 6, -46, '#ad8495', 2);
+      round(-18, -42, 30, 5, 2, '#574758', ink);
     }
     ctx.restore();
     if (z.slow > 0) {
