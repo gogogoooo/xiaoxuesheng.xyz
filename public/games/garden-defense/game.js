@@ -460,7 +460,7 @@
     if (announceAt < elapsed && game.status === 'playing')
       $('status-text').textContent = game.nextWaveAt
         ? '下一波正在靠近，趁现在收集阳光。'
-        : '点击阳光收集；选植物后点空格种植。';
+        : '先点植物卡，再点空草格种下；看到太阳就点一下收集。';
   }
   function loop(now) {
     const dt = Math.min((now - last) / 1000 || 0, 0.05);
