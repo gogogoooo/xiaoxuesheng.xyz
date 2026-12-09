@@ -1,7 +1,7 @@
 /* Independent deterministic simulation. Classic script so file:// works without a server. */
 (function (root) {
   'use strict';
-  const SIZE = 28;
+  const SIZE = 36;
   const HEIGHT = 1.85;
   const MAX_CLONES = 24;
   const MATERIALS = {
@@ -40,9 +40,14 @@
   };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const safe = (x, z) => x >= 1 && x < 6 && z >= 1 && z < 6;
-  function actor(id, player) {
+  const ROLES = {
+    boy: ['小男孩', 1], girl: ['小女孩', 1.30], cat: ['猫', 1.50], dog: ['狗', 1.75],
+    elephant: ['大象', 0.60], giraffe: ['长颈鹿', 1.15], elder: ['老人', 0.45], chef: ['厨师', 0.85],
+  };
+  const roleIds = Object.keys(ROLES);
+  function actor(id, player, role = 'boy') {
     return {
-      id,
+      id, role,
       player,
       x: 3.5,
       z: 3.5,
@@ -104,20 +109,26 @@
       z >= SIZE
     )
       return null;
-    const clone = actor(world.nextId++, false);
+    const role = roleIds[Math.floor(world.random() * roleIds.length)];
+    const clone = actor(world.nextId++, false, role);
     clone.x = clamp(x, 0.5, SIZE - 0.5);
     clone.z = clamp(z, 0.5, SIZE - 0.5);
     clone.turn = 0;
     world.clones.push(clone);
     return clone;
   }
+  function setDestination(world, x, z) {
+    const player = world.player;
+    if (player.hidden || !(x >= 0 && z >= 0 && x < SIZE && z < SIZE)) return;
+    player.destination = { x: clamp(x, 0.35, SIZE - 0.35), z: clamp(z, 0.35, SIZE - 0.35) };
+  }
   function reset(world) {
     world.cells.fill(null);
     world.clones.length = 0;
-    world.player = actor(0, true);
+    world.player = actor(0, true, world.player.role);
     world.nextId = 1;
   }
-  function updateActor(world, a, dt, dx, dz) {
+  function updateActor(world, a, dt, dx, dz, maxDistance = Infinity) {
     if (a.hidden > 0) {
       a.hidden = Math.max(0, a.hidden - dt);
       if (a.hidden === 0) {
@@ -132,19 +143,20 @@
     const trying = len > 0.001;
     const before = MATERIALS[materialAt(world, a.x, a.z)];
     const speed =
-      (a.player ? 3.7 : 1.7) *
+      (a.player ? 3.7 : 1.7) * ROLES[a.role][1] *
       (before
         ? before.viscosity * Math.max(0.12, 1 - (a.depth / HEIGHT) * 0.85)
         : 1);
     const px = a.x,
       pz = a.z;
     if (trying) {
-      a.x = clamp(a.x + (dx / len) * speed * dt, 0.35, SIZE - 0.35);
-      a.z = clamp(a.z + (dz / len) * speed * dt, 0.35, SIZE - 0.35);
+      const distance = Math.min(speed * dt, maxDistance);
+      a.x = clamp(a.x + (dx / len) * distance, 0.35, SIZE - 0.35);
+      a.z = clamp(a.z + (dz / len) * distance, 0.35, SIZE - 0.35);
       a.heading = Math.atan2(dx, dz);
     }
     a.moving = Math.hypot(a.x - px, a.z - pz) > 0.0001;
-    if (a.moving) a.phase += dt * (before ? 5 : 10);
+    if (a.moving) a.phase += dt * (before ? 5 : 10) * ROLES[a.role][1];
     a.material = materialAt(world, a.x, a.z);
     const m = MATERIALS[a.material];
     if (m)
@@ -159,7 +171,15 @@
   }
   function step(world, dt, move = { x: 0, z: 0 }) {
     dt = clamp(dt, 0, 0.05);
-    updateActor(world, world.player, dt, move.x, move.z);
+    const player = world.player;
+    if (move.x || move.z || player.hidden) player.destination = null;
+    const goal = player.destination;
+    if (goal) {
+      const dx = goal.x - player.x, dz = goal.z - player.z;
+      updateActor(world, player, dt, dx, dz, Math.hypot(dx, dz));
+      if (player.hidden || Math.hypot(goal.x - player.x, goal.z - player.z) < 0.01)
+        player.destination = null;
+    } else updateActor(world, player, dt, move.x, move.z);
     for (const a of world.clones) {
       a.turn -= dt;
       if (a.turn <= 0) {
@@ -174,13 +194,14 @@
     }
   }
   root.QuicksandPhysics = {
-    SIZE,
+    SIZE, ROLES,
     HEIGHT,
     MAX_CLONES,
     MATERIALS,
     clamp,
     safe,
     createWorld,
+    setDestination,
     materialAt,
     paint,
     spawnClone,

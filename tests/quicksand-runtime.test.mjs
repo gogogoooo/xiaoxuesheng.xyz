@@ -101,6 +101,7 @@ function boot() {
   sandbox.window = sandbox;
   const scope = vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(new URL('physics.js', base), 'utf8'), scope);
+  vm.runInContext(fs.readFileSync(new URL('characters.js', base), 'utf8'), scope);
   vm.runInContext(fs.readFileSync(new URL('game.js', base), 'utf8'), scope);
   let time = 0;
   return {
@@ -120,6 +121,7 @@ function boot() {
       elements[id].handlers[type]({
         preventDefault() {},
         pointerId: 1,
+        isPrimary: true,
         button: 0,
         target: elements[id],
         ...options,
@@ -210,7 +212,7 @@ test('offline entry uses only existing relative classic scripts and styles', () 
 });
 
 test('entry versions every game asset using their shared content hash', () => {
-  const assets = ['physics.js', 'game.js', 'style.css'];
+  const assets = ['physics.js', 'characters.js', 'game.js', 'style.css'];
   const hash = createHash('sha256');
   for (const asset of assets)
     hash.update(fs.readFileSync(new URL(asset, base), 'utf8').replaceAll('\r\n', '\n'));

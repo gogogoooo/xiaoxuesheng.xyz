@@ -78,25 +78,16 @@ export default function AppsPage() {
             <p className="app-demo-card__eyebrow">02 · 离线沙盒小游戏</p>
             <h2 id="quicksand-title">流沙模拟器</h2>
             <p>
-              画一片黄沙、巧克力、番茄酱或芝士流沙，让方块小人走进去。旋转沙盘、放置克隆人，观察不同材质的下沉效果，自由玩一场没有输赢的小实验。
+              画一片黄沙、巧克力、番茄酱或芝士流沙，让方块小人走进去。点地引导小人，放置随机伙伴，观察不同材质的下沉效果，自由玩一场没有输赢的小实验。
             </p>
             <p className="app-demo-card__hint">
-              WASD 移动 · 自由涂画 · 伪 3D 视角 · 支持离线
+              36 × 36 沙盘 · 触屏点地 · 自由涂画 · 伪 3D 视角 · 支持离线
             </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
-              <a className="app-demo-card__link" href="/games/quicksand-simulator/">
-                原版沙盘 <ArrowUpRight aria-hidden="true" size={18} />
-              </a>
-              <a className="app-demo-card__link" href="/games/gulu-sand-island/">
-                原版改进 <ArrowUpRight aria-hidden="true" size={18} />
-              </a>
-            </div>
+            <a className="app-demo-card__link" href="/games/quicksand-simulator/">
+              进入流沙模拟器 <ArrowUpRight aria-hidden="true" size={18} />
+            </a>
           </div>
-          <a
-            className="quicksand-preview"
-            href="/games/quicksand-simulator/"
-            aria-label="开始玩流沙模拟器"
-          >
+          <div className="quicksand-preview" aria-hidden="true">
             <span className="quicksand-preview__label">
               QUICKSAND LAB / 001
             </span>
@@ -107,9 +98,9 @@ export default function AppsPage() {
               <i />
             </span>
             <span className="quicksand-preview__caption">
-              小小沙盘，大大好奇。 ↗
+              小小沙盘，大大好奇。
             </span>
-          </a>
+          </div>
         </section>
         <section
           className="app-demo-card garden-demo-card"

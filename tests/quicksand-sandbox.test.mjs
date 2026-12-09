@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../public/games/gulu-sand-island/physics.js';
+import '../public/games/quicksand-simulator/physics.js';
 const P = globalThis.QuicksandPhysics;
 const run = (w,n) => { for(let i=0;i<n;i++) P.step(w,0.05); };
 test('walking clamps edge targets, accepts redirection, and stops exactly', () => {
