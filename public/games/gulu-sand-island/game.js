@@ -31,7 +31,7 @@
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let terrainCache = document.createElement('canvas'),
     terrainDirty = true;
-  const colors = ['#e3a953', '#74a6af', '#b69cbe', '#cf8869', '#779969'];
+
   function projection(x, z, y = 0) {
     const dx = x - P.SIZE / 2,
       dz = z - P.SIZE / 2,
@@ -250,67 +250,22 @@
   function drawActor(a) {
     if (a.hidden > 0) return;
     const foot = projection(a.x, a.z);
-    // Keep the original block figure legible in the full-island view.
-    const magnification = Math.max(1, 10 / scale);
+    const unit = Math.max(0.9, scale * 0.086);
     ctx.save();
     ctx.translate(foot.x, foot.y);
-    ctx.scale(magnification, magnification);
-    ctx.translate(-foot.x, -foot.y);
-    drawBlockActor(a);
+    ctx.scale(unit, unit);
+    ctx.fillStyle = '#39462c35';
+    ctx.beginPath(); ctx.ellipse(0, 0, 10, 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.rect(-23,-55,46,56); ctx.clip();
+    // Clip the feet first; the physical immersion and respawn threshold stay shared.
+    const heights = { cat:28, dog:25, elephant:24, giraffe:37, boy:29, girl:29, elder:32, chef:38 };
+    ctx.translate(0,a.depth / P.HEIGHT * heights[a.role]);
+    if (Math.sin(a.heading - camera.angle) < -0.05) ctx.scale(-1,1);
+    drawSandboxToy(ctx, a.role, a.moving ? Math.sin(a.phase)*1.8 : 0);
     ctx.restore();
-  }
-  function drawBlockActor(a) {
-    if (a.hidden > 0) return;
-    const foot = projection(a.x, a.z, 0.02);
-    ctx.save();
-    ctx.fillStyle = '#39462c25';
-    ctx.beginPath();
-    ctx.ellipse(foot.x, foot.y, scale * 0.52, scale * 0.24, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-    const y = -a.depth,
-      shirt = a.player ? '#f3b751' : colors[(a.id - 1) % colors.length];
-    const stride = a.moving ? Math.sin(a.phase) * 0.13 : 0;
-    const parts = [
-      [a.x - 0.29, a.z - 0.17 + stride, y, 0.24, 0.34, 0.59, '#4c6565'],
-      [a.x + 0.05, a.z - 0.17 - stride, y, 0.24, 0.34, 0.59, '#4c6565'],
-      [a.x - 0.35, a.z - 0.22, y + 0.6, 0.7, 0.44, 0.68, shirt],
-      [a.x - 0.54, a.z - 0.16 - stride, y + 0.66, 0.19, 0.32, 0.57, '#f1cc98'],
-      [a.x + 0.35, a.z - 0.16 + stride, y + 0.66, 0.19, 0.32, 0.57, '#f1cc98'],
-      [a.x - 0.29, a.z - 0.27, y + 1.3, 0.58, 0.54, 0.55, '#f3d6a7'],
-    ];
-    parts.sort(
-      (a, b) =>
-        depth(a[0] + a[3] / 2, a[1] + a[4] / 2) +
-        a[2] * 0.12 -
-        (depth(b[0] + b[3] / 2, b[1] + b[4] / 2) + b[2] * 0.12),
-    );
-    parts.forEach((p) => box(...p, ctx, true));
-    // Two tiny eyes on the visible side keep the block characters friendly.
-    if (y + 1.61 > 0.05) {
-      const frontZ = Math.cos(camera.angle) > 0 ? a.z + 0.275 : a.z - 0.275;
-      for (const dx of [-0.13, 0.13]) {
-        const p = projection(a.x + dx, frontZ, y + 1.62);
-        ctx.fillStyle = '#4c4b37';
-        ctx.fillRect(
-          p.x - 1,
-          p.y - 1,
-          Math.max(1.6, scale * 0.065),
-          Math.max(1.8, scale * 0.08),
-        );
-      }
-    }
     if (a.player) {
-      const p = projection(a.x, a.z, Math.max(0.2, y + P.HEIGHT) + 0.6);
-      ctx.fillStyle = '#355c45';
-      ctx.beginPath();
-      ctx.moveTo(p.x - 4, p.y - 4);
-      ctx.lineTo(p.x + 4, p.y - 4);
-      ctx.lineTo(p.x, p.y + 2);
-      ctx.fill();
-      ctx.font = '600 10px "Microsoft YaHei",sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('你', p.x, p.y - 10);
+      const y = foot.y - Math.max(2, heights[a.role]*(1-a.depth/P.HEIGHT))*unit - 4;
+      polygon([{x:foot.x-3,y:y-4},{x:foot.x+3,y:y-4},{x:foot.x,y}], '#355c45');
     }
   }
   function splash(a, dt) {
@@ -472,7 +427,7 @@
       paint: '左键涂画，右键擦除。试着画出一条流沙小路。',
       erase: '左键拖动即可擦除。绿色出生区始终保持安全。',
       orbit: '拖动沙盘旋转视角；滚轮或滑块缩放画面。',
-      clone: '点击沙盘放置克隆人。他们会自动漫游，沉没后重新出发。',
+      clone: '点击沙盘放置伙伴。他们会自动漫游，沉没后重新出发。',
     }[tool];
     canvas.style.cursor = tool === 'orbit' ? 'grab' : 'crosshair';
     lastPaint = null;
@@ -531,8 +486,8 @@
         const clone = P.spawnClone(world, p.x, p.z);
         notify(
           clone
-            ? '克隆人已出发，观察他的脚步吧。'
-            : '沙盘已有 24 个克隆人，重置后可以重新放置。',
+            ? '伙伴已出发，观察他的脚步吧。'
+            : '沙盘已有 24 个伙伴，重置后可以重新放置。',
         );
         ui();
       }
@@ -608,7 +563,7 @@
     );
   $('clone').addEventListener('click', () => {
     selectTool(tool === 'clone' ? 'paint' : 'clone');
-    if (tool === 'clone') notify('现在点击沙盘，放置一个克隆人。');
+    if (tool === 'clone') notify('现在点击沙盘，放置一个伙伴。');
   });
   $('view-reset').addEventListener('click', () => {
     camera.angle = -0.68;
@@ -699,6 +654,30 @@
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
       b.addEventListener(type, () => keys.delete(b.dataset.move));
   });
+  const chooser = $('roles');
+  const roleButtons = new Map();
+  for (const [id, [name, speed]] of Object.entries(P.ROLES)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    const portrait = document.createElement('canvas');
+    portrait.width = 72; portrait.height = 84;
+    const icon = portrait.getContext('2d');
+    icon.translate(35,78); icon.scale(2,2);
+    drawSandboxToy(icon,id);
+    const label = document.createElement('strong'); label.textContent = name;
+    const pace = document.createElement('small'); pace.textContent = '速度 ' + speed.toFixed(2) + '×';
+    button.append(portrait,label,pace);
+    button.setAttribute('aria-pressed', String(id === world.player.role));
+    button.onclick = () => {
+      world.player.role = id;
+      for (const [key,b] of roleButtons) b.setAttribute('aria-pressed', String(key === id));
+      $('role-name').textContent = name;
+      chooser.close();
+    };
+    roleButtons.set(id,button); $('role-grid').append(button);
+  }
+  $('role-open').onclick = () => chooser.showModal();
+  $('role-close').onclick = () => chooser.close();
   // The first visit includes four sample pools; reset always produces a genuinely empty board.
   P.paint(world, 10, 9, 3.5, 'sand');
   P.paint(world, 27, 12, 4.3, 'chocolate');

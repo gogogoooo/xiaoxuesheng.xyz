@@ -747,3 +747,15 @@ input[type='range'] {
   .player-status { top: 80px; }
   .stage-footer { padding: 8px; }
 }
+#role-open,#roles button{border:1px solid #b8c7ad;background:#f8faef;color:#395841;border-radius:10px;min-height:44px;padding:6px 10px;cursor:pointer}
+#role-open b{display:block;font-size:10px;font-weight:normal}
+#roles{width:min(350px,92vw);max-height:85vh;border:1px solid #b8c7ad;background:#f8f8ed;color:#344a39;border-radius:16px;padding:16px}
+#roles::backdrop{background:#293b3080}
+.roles-heading{display:flex;align-items:center;justify-content:space-between}
+.roles-heading h2,#roles p{margin:4px 0 10px}#roles p{font-size:13px}
+#role-close{min-width:44px}
+#role-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#role-grid button{display:grid;justify-items:center;padding:5px 2px}
+#role-grid button[aria-pressed=true]{background:#d6e4ca;border-color:#547853}
+#role-grid canvas{position:static;width:36px;height:42px;min-height:0;pointer-events:none}
+#role-grid small{font-size:10px}

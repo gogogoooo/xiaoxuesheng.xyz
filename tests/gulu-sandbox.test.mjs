@@ -20,3 +20,19 @@ test('manual control and respawn cancel the flag, even on viscous ground', () =>
   assert.ok(w.player.respawns>0); assert.equal(w.player.destination,null);
   assert.equal(w.player.x,3.5);
 });
+
+test('each role keeps its own pace under manual, guided and companion movement', () => {
+  assert.equal(new Set(Object.values(P.ROLES).map(([,speed]) => speed)).size, 8);
+  for (const [id,[,speed]] of Object.entries(P.ROLES)) {
+    for (const guided of [true,false]) {
+      const w=P.createWorld(); w.player.role=id;
+      const buddy=P.spawnClone(w,3.5,3.5);
+      Object.assign(buddy,{turn:10,dx:1,dz:0});
+      if (guided) P.setDestination(w,30,3.5);
+      for(let i=0;i<20;i++) P.step(w,.05,guided?undefined:{x:1,z:0});
+      assert.ok(Math.abs(w.player.x-3.5-3.7*speed)<1e-9);
+      assert.ok(Math.abs(buddy.x-3.5-1.7*speed)<1e-9);
+      w.player.role='chef'; assert.equal(buddy.role,id);
+    }
+  }
+});

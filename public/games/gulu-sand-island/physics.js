@@ -40,9 +40,13 @@
   };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const safe = (x, z) => x >= 1 && x < 6 && z >= 1 && z < 6;
-  function actor(id, player) {
+  const ROLES = {
+    boy: ['小男孩', 1], girl: ['小女孩', 1.12], cat: ['猫', 1.20], dog: ['狗', 1.30],
+    elephant: ['大象', 0.75], giraffe: ['长颈鹿', 1.08], elder: ['老人', 0.65], chef: ['厨师', 0.90],
+  };
+  function actor(id, player, role = 'boy') {
     return {
-      id,
+      id, role,
       player,
       x: 3.5,
       z: 3.5,
@@ -104,7 +108,7 @@
       z >= SIZE
     )
       return null;
-    const clone = actor(world.nextId++, false);
+    const clone = actor(world.nextId++, false, world.player.role);
     clone.x = clamp(x, 0.5, SIZE - 0.5);
     clone.z = clamp(z, 0.5, SIZE - 0.5);
     clone.turn = 0;
@@ -119,7 +123,7 @@
   function reset(world) {
     world.cells.fill(null);
     world.clones.length = 0;
-    world.player = actor(0, true);
+    world.player = actor(0, true, world.player.role);
     world.nextId = 1;
   }
   function updateActor(world, a, dt, dx, dz, maxDistance = Infinity) {
@@ -137,7 +141,7 @@
     const trying = len > 0.001;
     const before = MATERIALS[materialAt(world, a.x, a.z)];
     const speed =
-      (a.player ? 3.7 : 1.7) *
+      (a.player ? 3.7 : 1.7) * ROLES[a.role][1] *
       (before
         ? before.viscosity * Math.max(0.12, 1 - (a.depth / HEIGHT) * 0.85)
         : 1);
@@ -150,7 +154,7 @@
       a.heading = Math.atan2(dx, dz);
     }
     a.moving = Math.hypot(a.x - px, a.z - pz) > 0.0001;
-    if (a.moving) a.phase += dt * (before ? 5 : 10);
+    if (a.moving) a.phase += dt * (before ? 5 : 10) * ROLES[a.role][1];
     a.material = materialAt(world, a.x, a.z);
     const m = MATERIALS[a.material];
     if (m)
@@ -188,7 +192,7 @@
     }
   }
   root.QuicksandPhysics = {
-    SIZE,
+    SIZE, ROLES,
     HEIGHT,
     MAX_CLONES,
     MATERIALS,
