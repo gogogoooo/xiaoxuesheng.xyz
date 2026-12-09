@@ -31,7 +31,7 @@
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let terrainCache = document.createElement('canvas'),
     terrainDirty = true;
-  const colors = ['#e3a953', '#74a6af', '#b69cbe', '#cf8869', '#779969'];
+
   function projection(x, z, y = 0) {
     const dx = x - P.SIZE / 2,
       dz = z - P.SIZE / 2,
@@ -39,12 +39,12 @@
       s = Math.sin(camera.angle);
     return {
       x: width / 2 + (dx * c - dz * s) * scale,
-      y: height * 0.57 + (dx * s + dz * c) * scale * camera.tilt - y * scale,
+      y: height * 0.55 + (dx * s + dz * c) * scale * camera.tilt - y * scale,
     };
   }
   function unproject(x, y) {
     const rx = (x - width / 2) / scale,
-      rz = (y - height * 0.57) / (scale * camera.tilt);
+      rz = (y - height * 0.55) / (scale * camera.tilt);
     const c = Math.cos(camera.angle),
       s = Math.sin(camera.angle);
     return {
@@ -118,8 +118,8 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     scale =
       Math.min(
-        (width - 60) / (P.SIZE * 1.43),
-        (height - 225) / (P.SIZE * 1.43 * 0.6),
+        (width - 18) / (P.SIZE * 1.43),
+        (height - 225) / (P.SIZE * 1.43 * camera.tilt),
       ) * camera.zoom;
     terrainCache.width = canvas.width;
     terrainCache.height = canvas.height;
@@ -247,7 +247,19 @@
     ctx.stroke();
     ctx.restore();
   }
-  function drawActor(a) {
+  function drawPlayer(a) {
+    if (a.hidden > 0) return;
+    const foot = projection(a.x, a.z);
+    // Keep the original block figure legible in the full-island view.
+    const magnification = Math.max(1, 10 / scale);
+    ctx.save();
+    ctx.translate(foot.x, foot.y);
+    ctx.scale(magnification, magnification);
+    ctx.translate(-foot.x, -foot.y);
+    drawBlockActor(a);
+    ctx.restore();
+  }
+  function drawBlockActor(a) {
     if (a.hidden > 0) return;
     const foot = projection(a.x, a.z, 0.02);
     ctx.save();
@@ -257,7 +269,7 @@
     ctx.fill();
     ctx.restore();
     const y = -a.depth,
-      shirt = a.player ? '#f3b751' : colors[(a.id - 1) % colors.length];
+      shirt = '#f3b751';
     const stride = a.moving ? Math.sin(a.phase) * 0.13 : 0;
     const parts = [
       [a.x - 0.29, a.z - 0.17 + stride, y, 0.24, 0.34, 0.59, '#4c6565'],
@@ -301,6 +313,25 @@
       ctx.fillText('你', p.x, p.y - 10);
     }
   }
+  function drawActor(a) {
+    if (a.player) return drawPlayer(a);
+    if (a.hidden > 0) return;
+    const foot = projection(a.x, a.z);
+    const unit = Math.max(0.9, scale * 0.086);
+    ctx.save();
+    ctx.translate(foot.x, foot.y);
+    ctx.scale(unit, unit);
+    ctx.fillStyle = '#39462c35';
+    ctx.beginPath(); ctx.ellipse(0, 0, 10, 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.rect(-23,-55,46,56); ctx.clip();
+    // Clip the feet first; the physical immersion and respawn threshold stay shared.
+    const heights = { cat:28, dog:25, elephant:24, giraffe:37, boy:29, girl:29, elder:32, chef:38 };
+    ctx.translate(0,a.depth / P.HEIGHT * heights[a.role]);
+    if (Math.sin(a.heading - camera.angle) < -0.05) ctx.scale(-1,1);
+    drawSandboxToy(ctx, a.role, a.moving ? Math.sin(a.phase)*1.8 : 0);
+    ctx.restore();
+
+  }
   function splash(a, dt) {
     if (!a.material || a.hidden > 0) return;
     if (Math.random() < dt * (a.moving ? 8 : 2) && ripples.length < 90)
@@ -341,7 +372,7 @@
       height,
     );
     for (const r of ripples) ring(r.x, r.z, r.r, r.color, r.life * 0.65);
-    if (pointer && !drag?.orbit && tool !== 'orbit') {
+    if (pointer && !drag?.orbit && tool !== 'orbit' && tool !== 'walk') {
       const p = unproject(pointer.x, pointer.y);
       if (inBounds(p))
         ring(
@@ -351,6 +382,14 @@
           tool === 'erase' ? '#fcfff6' : P.MATERIALS[selected].dark,
           0.85,
         );
+    }
+    if (world.player.destination) {
+      const goal = world.player.destination;
+      const base = projection(goal.x, goal.z);
+      ring(goal.x, goal.z, 0.55, '#516342');
+      ctx.fillStyle = '#566844';
+      ctx.fillRect(base.x - 1, base.y - 18, 2, 18);
+      polygon([{x:base.x+1,y:base.y-18},{x:base.x+13,y:base.y-14},{x:base.x+1,y:base.y-10}], '#dc9750', '#805b36');
     }
     [...world.clones, world.player]
       .sort((a, b) => depth(a.x, a.z) - depth(b.x, b.z))
@@ -440,6 +479,7 @@
   }
   function selectTool(next) {
     tool = next;
+    world.player.destination = null;
     document.querySelectorAll('[data-tool]').forEach((b) => {
       const active = b.dataset.tool === tool;
       b.classList.toggle('active', active);
@@ -447,10 +487,11 @@
     });
     $('clone').setAttribute('aria-pressed', tool === 'clone');
     $('tool-hint').textContent = {
+      walk: '点沙盘去那里，再点可以改方向。',
       paint: '左键涂画，右键擦除。试着画出一条流沙小路。',
       erase: '左键拖动即可擦除。绿色出生区始终保持安全。',
       orbit: '拖动沙盘旋转视角；滚轮或滑块缩放画面。',
-      clone: '点击沙盘放置克隆人。他们会自动漫游，沉没后重新出发。',
+      clone: '每点一下沙盘，就会出现一个随机伙伴。他们会自动漫游，沉没后重新出发。',
     }[tool];
     canvas.style.cursor = tool === 'orbit' ? 'grab' : 'crosshair';
     lastPaint = null;
@@ -478,6 +519,7 @@
     terrainDirty = true;
   }
   canvas.addEventListener('pointerdown', (event) => {
+    if (drag || !event.isPrimary) return;
     if (event.button !== 0 && event.button !== 1 && event.button !== 2) return;
     event.preventDefault();
     canvas.focus({ preventScroll: true });
@@ -495,14 +537,21 @@
       canvas.style.cursor = 'grabbing';
       return;
     }
+    if (tool === 'walk') {
+      if (event.button === 0 && !paused) {
+        const goal = unproject(pointer.x, pointer.y);
+        P.setDestination(world, goal.x, goal.z);
+      }
+      return;
+    }
     if (tool === 'clone' && !drag.erase) {
       const p = unproject(pointer.x, pointer.y);
       if (inBounds(p)) {
         const clone = P.spawnClone(world, p.x, p.z);
         notify(
           clone
-            ? '克隆人已出发，观察他的脚步吧。'
-            : '沙盘已有 24 个克隆人，重置后可以重新放置。',
+            ? P.ROLES[clone.role][0] + '出发啦！'
+            : '沙盘已有 24 个伙伴，重置后可以重新放置。',
         );
         ui();
       }
@@ -521,7 +570,8 @@
         0.85,
       );
       terrainDirty = true;
-    } else if (tool !== 'clone' || drag.erase) applyBrush(pointer, drag.erase);
+      resize();
+    } else if (tool !== 'walk' && (tool !== 'clone' || drag.erase)) applyBrush(pointer, drag.erase);
     drag.x = pointer.x;
     drag.y = pointer.y;
   });
@@ -577,7 +627,7 @@
     );
   $('clone').addEventListener('click', () => {
     selectTool(tool === 'clone' ? 'paint' : 'clone');
-    if (tool === 'clone') notify('现在点击沙盘，放置一个克隆人。');
+    if (tool === 'clone') notify('现在点击沙盘，放置一个伙伴。');
   });
   $('view-reset').addEventListener('click', () => {
     camera.angle = -0.68;
@@ -586,6 +636,7 @@
   });
   function setPaused(value) {
     paused = value;
+    world.player.destination = null;
     keys.clear();
     $('pause').setAttribute('aria-pressed', paused);
     $('pause').innerHTML = paused
@@ -644,6 +695,7 @@
       ].includes(key)
     ) {
       e.preventDefault();
+      world.player.destination = null;
       keys.add(key);
     }
   });
@@ -660,6 +712,7 @@
     b.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       b.setPointerCapture(e.pointerId);
+      world.player.destination = null;
       keys.add(b.dataset.move);
     });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
@@ -667,12 +720,12 @@
   });
   // The first visit includes four sample pools; reset always produces a genuinely empty board.
   P.paint(world, 10, 9, 3.5, 'sand');
-  P.paint(world, 19, 11, 3.6, 'chocolate');
-  P.paint(world, 15, 20, 3.8, 'ketchup');
-  P.paint(world, 7, 20, 3.2, 'cheese');
+  P.paint(world, 27, 12, 4.3, 'chocolate');
+  P.paint(world, 22, 27, 4.6, 'ketchup');
+  P.paint(world, 8, 26, 3.8, 'cheese');
   new ResizeObserver(resize).observe(canvas);
   resize();
   ui();
-  notify('WASD 移动小人，左键画出你的流沙。');
+  selectTool(matchMedia('(pointer: coarse)').matches ? 'walk' : 'paint');
   requestAnimationFrame(frame);
 })();

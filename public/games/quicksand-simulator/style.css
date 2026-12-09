@@ -724,3 +724,26 @@ input[type='range'] {
     display: none;
   }
 }
+
+.stage-footer { flex-wrap: wrap; }
+.mode-strip { display: flex; gap: 5px; pointer-events: auto; }
+.mode-strip button { padding: 4px 10px; min-height: 44px; border: 1px solid #becbb4; border-radius: 9px; background: #f8faef; color: #405a46; font: inherit; font-size: 13px; }
+.mode-strip button[aria-pressed="true"] { background: #48664e; color: white; }
+@media (max-width: 720px) {
+  .stage-footer { padding: 8px; }
+  .stage-footer > span { display: none; }
+  .mode-strip { width: 100%; }
+  .mode-strip button { flex: 1; }
+}
+
+/* The stage determines layout. Resizing the drawing buffer must not resize the stage. */
+.playground canvas { position: absolute; inset: 0; }
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  .topbar { height: 54px; }
+  .playground { height: 480px; min-height: 480px; }
+  .playground canvas { min-height: 0; }
+  .stage-heading { top: 12px; }
+  .stage-heading p, .stage-footer > span { display: none; }
+  .player-status { top: 80px; }
+  .stage-footer { padding: 8px; }
+}
