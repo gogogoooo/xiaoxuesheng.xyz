@@ -83,12 +83,14 @@ export default function AppsPage() {
             <p className="app-demo-card__hint">
               WASD 移动 · 自由涂画 · 伪 3D 视角 · 支持离线
             </p>
-            <a
-              className="app-demo-card__link"
-              href="/games/quicksand-simulator/"
-            >
-              进入流沙沙盘 <ArrowUpRight aria-hidden="true" size={18} />
-            </a>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
+              <a className="app-demo-card__link" href="/games/quicksand-simulator/">
+                原版沙盘 <ArrowUpRight aria-hidden="true" size={18} />
+              </a>
+              <a className="app-demo-card__link" href="/games/gulu-sand-island/">
+                原版改进 <ArrowUpRight aria-hidden="true" size={18} />
+              </a>
+            </div>
           </div>
           <a
             className="quicksand-preview"
