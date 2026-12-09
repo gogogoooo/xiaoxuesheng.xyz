@@ -1,31 +1,67 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>咕噜沙岛：小小救援队</title><link rel="stylesheet" href="style.css">
-<main>
-<header><a href="/apps/">← 作品集</a><a href="../quicksand-simulator/">原版沙盘 ↗</a></header>
-<h1>咕噜沙岛<span>小小救援队</span></h1>
-<nav aria-label="玩法"><button id="rescue" aria-pressed="true">⚑ 小小救援</button><button id="free" aria-pressed="false">✎ 随便玩</button></nav>
-<section><div id="hint" role="status"></div>
-<div id="stage">
-<svg id="island" viewBox="0 0 400 275" role="img" aria-label="两个积木岛之间有一道水沟，蓝帽伙伴在对岸招手">
-<defs>
-<pattern id="waves" width="47" height="26" patternUnits="userSpaceOnUse"><rect width="47" height="26" fill="#77d3da"/><path d="M4 14q5 3 10 0" fill="none" stroke="#b2ece5" stroke-width="2" stroke-linecap="round"/></pattern>
-<pattern id="stud" width="26" height="18" patternUnits="userSpaceOnUse"><rect width="26" height="18" fill="#b6db72"/><ellipse cx="11" cy="10" rx="4" ry="2.6" fill="#96c260"/><ellipse cx="11" cy="8" rx="4" ry="2.5" fill="#d3ec91"/></pattern>
-<g id="block"><rect x="0" y="4" width="168" height="128" rx="19" fill="#497e75"/><rect width="168" height="124" rx="18" fill="#b17a4c"/><rect width="168" height="110" rx="18" fill="url(#stud)"/></g>
-<g id="tree"><rect x="-4" y="-8" width="8" height="22" fill="#916646"/><rect x="-14" y="-31" width="28" height="29" rx="7" fill="#378b71"/><rect x="-12" y="-34" width="24" height="24" rx="6" fill="#67b477"/></g>
-<g id="person" stroke="#4c463f" stroke-width="2.2" stroke-linejoin="round"><path d="M-12 -6v7h8v-7m9 0v7h8v-7" fill="#555762"/><rect x="-14" y="-25" width="28" height="21" rx="4" fill="currentColor"/><path d="M-6 -24v8h12v-8" fill="#f9df8b"/><rect x="-17" y="-49" width="34" height="28" rx="8" fill="#ffdab0"/><path d="M-18 -43v-7q0-12 14-12h8q12 0 12 12v3h5v5z" fill="currentColor"/><path d="M-7 -38v2m15-2v2m-12 5q4 5 9 0" fill="none" stroke-linecap="round"/></g>
-</defs>
-<rect width="400" height="275" fill="url(#waves)"/>
-<use href="#block" x="4" y="77"/><use href="#block" x="228" y="77"/>
-<use href="#tree" x="147" y="90"/><use href="#tree" x="367" y="95"/>
-<g transform="translate(40 107)"><rect x="-19" y="-25" width="38" height="31" rx="3" fill="#fff3bd"/><path d="M-25 -24l25-22 25 22z" fill="#d65d4b"/><rect x="-6" y="-11" width="13" height="17" fill="#946c50"/></g>
-<path id="socket" d="M156 133h88v30h-88z" fill="#eff9ba" fill-opacity=".65" stroke="#367468" stroke-width="3" stroke-dasharray="6 4"/>
-<g id="bridge" visibility="hidden" fill="#de9955" stroke="#805237" stroke-width="2"><rect x="155" y="132" width="90" height="32" rx="4"/><path d="M157 143h86m-86 10h86"/><path d="M162 137h5m61 20h7" stroke="#fff1b0"/></g>
-<g id="hero" color="#ff9446"><use href="#person"/></g>
-<g id="friend" color="#549cdb"><use href="#person"/><g id="wave"><path d="M12 -22l9 -9" stroke="#4c463f" stroke-width="9" stroke-linecap="round"/><path d="M12 -22l9 -9" stroke="#ffd8a5" stroke-width="6" stroke-linecap="round"/></g></g>
-</svg><canvas id="sand" width="560" height="385" hidden aria-label="自由积木沙盘"></canvas>
-<button id="gap" aria-label="把木板放到缺口">＋</button>
-<div id="sticker" hidden>🌟 救援小能手</div></div>
-<div id="mission" class="tools"><button id="plank">🪵 木板</button><button id="flag">🚩 去接它</button><button id="again">↻ 重来</button></div>
-<div id="sandbox" hidden><div class="tools"><button id="walk">👣 移动</button><button id="draw">🖍 绘制</button></div><div class="tools palette" id="palette"></div></div>
-</section></main><script src="physics.js"></script><script src="rescue.js"></script><script src="game.js"></script></html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#e9efdc" />
+    <title>咕噜沙岛 · 自由沙盘</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="physics.js"></script>
+    <script defer src="game.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <a href="/apps/">← 作品集</a>
+          <h1>咕噜沙岛 <small>自由沙盘</small></h1>
+        </div>
+        <a href="../quicksand-simulator/">原版沙盘 ↗</a>
+      </header>
+      <div class="layout">
+        <section class="tray" aria-label="全岛沙盘">
+          <div class="bar">
+            <strong id="player-state"></strong><span id="depth-text"></span>
+          </div>
+          <canvas
+            id="world"
+            tabindex="0"
+            aria-label="自由沙盘，移动模式点地面走过去，选择材质可拖动画沙"
+          ></canvas>
+          <div class="dock">
+            <button data-tool="walk">👣 移动</button
+            ><button data-tool="paint">✎ 绘制</button
+            ><button data-tool="erase">▱ 擦除</button
+            ><button data-tool="orbit">⟳ 旋转</button>
+          </div>
+          <p id="tool-hint" role="status"></p>
+        </section>
+        <aside>
+          <h2>材料盒</h2>
+          <div class="materials">
+            <button data-material="sand"><i class="sand"></i>黄沙</button
+            ><button data-material="chocolate">
+              <i class="chocolate"></i>巧克力</button
+            ><button data-material="ketchup">
+              <i class="ketchup"></i>番茄酱</button
+            ><button data-material="cheese"><i class="cheese"></i>芝士</button>
+          </div>
+          <h2>小伙伴 <small id="clone-count">0</small></h2>
+          <div class="row">
+            <button data-tool="clone">＋ 放伙伴</button
+            ><button data-tool="pair">♟ 排排走</button>
+          </div>
+          <label for="brush">画笔大小 <output id="brush-value">3</output></label
+          ><input id="brush" type="range" min="1" max="7" value="3" />
+          <label for="zoom">放大看 <output id="zoom-value">100%</output></label
+          ><input id="zoom" type="range" min="100" max="180" value="100" />
+          <div class="row">
+            <button id="view-reset">⌖ 看全岛</button
+            ><button id="reset">↺ 重来</button>
+          </div>
+        </aside>
+      </div>
+      <div id="toast" role="status"></div>
+    </main>
+  </body>
+</html>

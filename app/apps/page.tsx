@@ -88,7 +88,7 @@ export default function AppsPage() {
                 原版沙盘 <ArrowUpRight aria-hidden="true" size={18} />
               </a>
               <a className="app-demo-card__link" href="/games/gulu-sand-island/">
-                新版救援 <ArrowUpRight aria-hidden="true" size={18} />
+                新版沙盘 <ArrowUpRight aria-hidden="true" size={18} />
               </a>
             </div>
           </div>

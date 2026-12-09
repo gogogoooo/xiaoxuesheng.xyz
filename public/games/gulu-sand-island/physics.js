@@ -111,6 +111,21 @@
     world.clones.push(clone);
     return clone;
   }
+  function spawnPair(world, first, second) {
+    const starts = [first, second];
+    if (
+      world.clones.length + 2 > MAX_CLONES ||
+      starts.some((p) => !(p.x >= 0 && p.x < SIZE && p.z >= 0 && p.z < SIZE))
+    )
+      return false;
+    // Give both toys the same initial direction and time before free roaming.
+    const direction = first.x + second.x < SIZE ? 1 : -1;
+    for (const p of starts) {
+      const toy = spawnClone(world, p.x, p.z);
+      Object.assign(toy, { dx: direction, dz: 0, turn: 5 });
+    }
+    return true;
+  }
   function reset(world) {
     world.cells.fill(null);
     world.clones.length = 0;
@@ -184,6 +199,7 @@
     materialAt,
     paint,
     spawnClone,
+    spawnPair,
     reset,
     step,
   };
