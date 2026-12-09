@@ -2,27 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../public/games/gulu-sand-island/physics.js';
 const P = globalThis.QuicksandPhysics;
-
-test('paired walkers depart together and respond to their own lane material', () => {
-  const world = P.createWorld();
-  for (const [z, material] of [
-    [9, 'chocolate'],
-    [13, 'ketchup'],
-  ])
-    P.paint(world, 9, z, 2, material);
-  assert.ok(P.spawnPair(world, { x: 9, z: 9 }, { x: 9, z: 13 }));
-  for (let i = 0; i < 20; i++) P.step(world, 0.05);
-  const [a, b] = world.clones;
-  assert.equal(a.z, 9);
-  assert.equal(b.z, 13);
-  assert.ok(b.x > a.x && a.x > 9 && b.depth > a.depth);
+const run = (w,n) => { for(let i=0;i<n;i++) P.step(w,0.05); };
+test('walking clamps edge targets, accepts redirection, and stops exactly', () => {
+  const w=P.createWorld();
+  assert.equal(w.cells.length,1296);
+  P.setDestination(w,35.99,0.01); run(w,1);
+  assert.ok(w.player.x>3.5 && w.player.x<4);
+  P.setDestination(w,0.02,35.99); run(w,400);
+  assert.equal(w.player.destination,null);
+  assert.equal(w.player.x,0.35); assert.equal(w.player.z,35.65);
 });
-test('pair placement is atomic near the limit and outside the board', () => {
-  const world = P.createWorld(),
-    start = { x: 12, z: 8 };
-  assert.equal(P.spawnPair(world, start, { x: 28, z: 9 }), false);
-  assert.equal(world.clones.length, 0);
-  for (let i = 0; i < P.MAX_CLONES - 1; i++) P.spawnClone(world, 9, 10);
-  assert.equal(P.spawnPair(world, start, start), false);
-  assert.equal(world.clones.length, P.MAX_CLONES - 1);
+test('manual control and respawn cancel the flag, even on viscous ground', () => {
+  const w=P.createWorld(); P.setDestination(w,20,8);
+  P.step(w,.05,{x:1,z:0}); assert.equal(w.player.destination,null);
+  P.paint(w,12,3.5,6,'chocolate'); P.setDestination(w,22,3.5);
+  run(w,210);
+  assert.ok(w.player.respawns>0); assert.equal(w.player.destination,null);
+  assert.equal(w.player.x,3.5);
 });

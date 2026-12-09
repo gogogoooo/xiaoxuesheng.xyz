@@ -9,21 +9,21 @@
     return;
   }
   const world = P.createWorld();
-  const camera = { angle: -0.22, tilt: 0.77, zoom: 1 };
+  const camera = { angle: -0.68, tilt: 0.6, zoom: 1 };
   let width = 900,
     height = 730,
     scale = 20;
   let selected = 'sand',
-    tool = 'walk',
+    tool = 'paint',
     brush = 3,
-    destination = null,
-    pairStart = null;
+    paused = false;
   let pointer = null,
     drag = null,
     lastPaint = null,
     uiTimer = 0,
     toastTimer = 0;
   let lastTime = 0,
+    clock = 0,
     lastRespawns = 0;
   const keys = new Set(),
     particles = [],
@@ -31,7 +31,7 @@
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let terrainCache = document.createElement('canvas'),
     terrainDirty = true;
-  const colors = ['#659fc2', '#b08aba', '#b69cbe', '#cf8869', '#779969'];
+  const colors = ['#e3a953', '#74a6af', '#b69cbe', '#cf8869', '#779969'];
   function projection(x, z, y = 0) {
     const dx = x - P.SIZE / 2,
       dz = z - P.SIZE / 2,
@@ -39,12 +39,12 @@
       s = Math.sin(camera.angle);
     return {
       x: width / 2 + (dx * c - dz * s) * scale,
-      y: height * 0.54 + (dx * s + dz * c) * scale * camera.tilt - y * scale,
+      y: height * 0.55 + (dx * s + dz * c) * scale * camera.tilt - y * scale,
     };
   }
   function unproject(x, y) {
     const rx = (x - width / 2) / scale,
-      rz = (y - height * 0.54) / (scale * camera.tilt);
+      rz = (y - height * 0.55) / (scale * camera.tilt);
     const c = Math.cos(camera.angle),
       s = Math.sin(camera.angle);
     return {
@@ -108,14 +108,6 @@
     else polygon([a, b, B, A], tint(color, -9), null, target);
     polygon([A, B, C, E], tint(color, 15), null, target);
   }
-  function fitScale() {
-    const span =
-      (P.SIZE + 1.2) *
-      (Math.abs(Math.cos(camera.angle)) + Math.abs(Math.sin(camera.angle)));
-    scale =
-      Math.min((width - 24) / span, (height - 62) / (span * camera.tilt)) *
-      camera.zoom;
-  }
   function resize() {
     const r = canvas.getBoundingClientRect();
     width = r.width;
@@ -124,7 +116,11 @@
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    fitScale();
+    scale =
+      Math.min(
+        (width - 18) / (P.SIZE * 1.43),
+        (height - 225) / (P.SIZE * 1.43 * camera.tilt),
+      ) * camera.zoom;
     terrainCache.width = canvas.width;
     terrainCache.height = canvas.height;
     terrainDirty = true;
@@ -203,29 +199,10 @@
           target.fillStyle = '#b47d1e';
           target.fill();
         }
-        if (m && material !== 'cheese' && (x + z * 3) % 3 === 0) {
-          const p = projection(x + 0.5, z + 0.5);
-          target.save();
-          target.translate(p.x, p.y);
-          target.scale(scale, scale);
-          target.strokeStyle = m.light;
-          target.fillStyle = m.light;
-          target.lineWidth = 0.1;
-          target.beginPath();
-          if (material === 'chocolate') {
-            target.moveTo(-0.3, -0.13);
-            target.lineTo(-0.3, 0.13);
-            target.lineTo(0.28, 0.13);
-          } else if (material === 'ketchup') {
-            target.moveTo(-0.35, 0.08);
-            target.quadraticCurveTo(-0.14, -0.16, 0.08, -0.02);
-            target.quadraticCurveTo(0.2, 0.08, 0.35, -0.1);
-          } else {
-            target.fillRect(-0.2, -0.12, 0.12, 0.1);
-            target.fillRect(0.12, 0.06, 0.12, 0.1);
-          }
-          target.stroke();
-          target.restore();
+        if (m && (x * 7 + z * 11) % 4 === 0) {
+          const p = projection(x + 0.35, z + 0.53, 0.016);
+          target.fillStyle = tint(m.color, 22);
+          target.fillRect(p.x, p.y, Math.max(1.3, scale * 0.06), 1.3);
         }
       }
     for (let i = 0; i <= P.SIZE; i += 2) {
@@ -245,6 +222,15 @@
     // A painted cross identifies the protected spawn island in every camera orientation.
     tile(3.25, 2.6, 0.5, 1.8, 0.02, '#f1f6db', null, target);
     tile(2.6, 3.25, 1.8, 0.5, 0.021, '#f1f6db', null, target);
+    const front = projection(P.SIZE / 2, P.SIZE + 0.5, -0.9);
+    target.font = '600 9px "Segoe UI",sans-serif';
+    target.textAlign = 'center';
+    target.fillStyle = '#70825c';
+    target.fillText(
+      'Q U I C K S A N D   /   F I E L D   0 1',
+      front.x,
+      front.y + 19,
+    );
     terrainDirty = false;
   }
   function ring(x, z, r, color, alpha = 1) {
@@ -264,62 +250,68 @@
   function drawActor(a) {
     if (a.hidden > 0) return;
     const foot = projection(a.x, a.z);
-    const size = Math.max(scale * 0.1, 0.76 * camera.zoom);
-    const stride = a.moving ? Math.sin(a.phase) * 2.3 : 0;
-    const coat = a.player ? '#ed863a' : colors[(a.id - 1) % colors.length];
-    const worried = a.depth > 0.32;
+    // Keep the original block figure legible in the full-island view.
+    const magnification = Math.max(1, 10 / scale);
     ctx.save();
     ctx.translate(foot.x, foot.y);
-    ctx.scale(size, size);
-    const shade = ctx.createRadialGradient(0, 0, 1, 0, 0, 15);
-    shade.addColorStop(0, '#29433869');
-    shade.addColorStop(1, '#29433800');
+    ctx.scale(magnification, magnification);
+    ctx.translate(-foot.x, -foot.y);
+    drawBlockActor(a);
+    ctx.restore();
+  }
+  function drawBlockActor(a) {
+    if (a.hidden > 0) return;
+    const foot = projection(a.x, a.z, 0.02);
     ctx.save();
-    ctx.scale(1, 0.36);
-    ctx.fillStyle = shade;
-    ctx.fillRect(-15, -15, 30, 30);
-    ctx.restore();
+    ctx.fillStyle = '#39462c25';
     ctx.beginPath();
-    ctx.rect(-20, -48, 40, 50);
-    ctx.clip();
-    ctx.translate(0, (a.depth / P.HEIGHT) * 39 - Math.abs(stride) * 0.35);
-    function piece(x, y, w, h, r, fill) {
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, r);
-      ctx.fillStyle = fill;
-      ctx.fill();
-      ctx.strokeStyle = '#423e36';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
-    piece(-7, -7 + stride, 6, 7, 2, '#385451');
-    piece(1, -7 - stride, 6, 7, 2, '#385451');
-    piece(-11, -17 - stride, 5, 10, 2, '#ffd7a3');
-    piece(6, -17 + stride, 5, 10, 2, '#ffd7a3');
-    piece(-7.8, -19, 15.6, 14, 3, coat);
-    piece(-4.8, -12, 9.6, 6.5, 2, '#48716d');
-    const skin = ctx.createLinearGradient(-8, -32, 9, -17);
-    skin.addColorStop(0, '#fff0ce');
-    skin.addColorStop(1, '#edb788');
-    piece(-10, -32, 20, 16, 5, skin);
-    piece(-10, -38, 20, 10, 4, coat);
-    piece(-11, -31, 23, 4, 2, coat);
-    ctx.fillStyle = '#ffffff8a';
-    ctx.fillRect(-6, -36, 7, 1.5);
-    ctx.fillStyle = '#473e38';
-    for (const x of [-4, 4]) {
-      ctx.beginPath();
-      ctx.ellipse(x, -24, 1.25, worried ? 1.9 : 1.45, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.beginPath();
-    if (worried) ctx.ellipse(0, -19.8, 1.6, 1.9, 0, 0, Math.PI * 2);
-    else {
-      ctx.moveTo(-2.6, -20.5);
-      ctx.quadraticCurveTo(0, -17.4, 2.6, -20.5);
-    }
-    ctx.stroke();
+    ctx.ellipse(foot.x, foot.y, scale * 0.52, scale * 0.24, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
+    const y = -a.depth,
+      shirt = a.player ? '#f3b751' : colors[(a.id - 1) % colors.length];
+    const stride = a.moving ? Math.sin(a.phase) * 0.13 : 0;
+    const parts = [
+      [a.x - 0.29, a.z - 0.17 + stride, y, 0.24, 0.34, 0.59, '#4c6565'],
+      [a.x + 0.05, a.z - 0.17 - stride, y, 0.24, 0.34, 0.59, '#4c6565'],
+      [a.x - 0.35, a.z - 0.22, y + 0.6, 0.7, 0.44, 0.68, shirt],
+      [a.x - 0.54, a.z - 0.16 - stride, y + 0.66, 0.19, 0.32, 0.57, '#f1cc98'],
+      [a.x + 0.35, a.z - 0.16 + stride, y + 0.66, 0.19, 0.32, 0.57, '#f1cc98'],
+      [a.x - 0.29, a.z - 0.27, y + 1.3, 0.58, 0.54, 0.55, '#f3d6a7'],
+    ];
+    parts.sort(
+      (a, b) =>
+        depth(a[0] + a[3] / 2, a[1] + a[4] / 2) +
+        a[2] * 0.12 -
+        (depth(b[0] + b[3] / 2, b[1] + b[4] / 2) + b[2] * 0.12),
+    );
+    parts.forEach((p) => box(...p, ctx, true));
+    // Two tiny eyes on the visible side keep the block characters friendly.
+    if (y + 1.61 > 0.05) {
+      const frontZ = Math.cos(camera.angle) > 0 ? a.z + 0.275 : a.z - 0.275;
+      for (const dx of [-0.13, 0.13]) {
+        const p = projection(a.x + dx, frontZ, y + 1.62);
+        ctx.fillStyle = '#4c4b37';
+        ctx.fillRect(
+          p.x - 1,
+          p.y - 1,
+          Math.max(1.6, scale * 0.065),
+          Math.max(1.8, scale * 0.08),
+        );
+      }
+    }
+    if (a.player) {
+      const p = projection(a.x, a.z, Math.max(0.2, y + P.HEIGHT) + 0.6);
+      ctx.fillStyle = '#355c45';
+      ctx.beginPath();
+      ctx.moveTo(p.x - 4, p.y - 4);
+      ctx.lineTo(p.x + 4, p.y - 4);
+      ctx.lineTo(p.x, p.y + 2);
+      ctx.fill();
+      ctx.font = '600 10px "Microsoft YaHei",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('你', p.x, p.y - 10);
+    }
   }
   function splash(a, dt) {
     if (!a.material || a.hidden > 0) return;
@@ -361,8 +353,7 @@
       height,
     );
     for (const r of ripples) ring(r.x, r.z, r.r, r.color, r.life * 0.65);
-    if (pairStart) ring(pairStart.x, pairStart.z, 0.8, '#2e7361');
-    if (pointer && !drag?.orbit && ['erase', 'paint'].includes(tool)) {
+    if (pointer && !drag?.orbit && tool !== 'orbit' && tool !== 'walk') {
       const p = unproject(pointer.x, pointer.y);
       if (inBounds(p))
         ring(
@@ -372,6 +363,14 @@
           tool === 'erase' ? '#fcfff6' : P.MATERIALS[selected].dark,
           0.85,
         );
+    }
+    if (world.player.destination) {
+      const goal = world.player.destination;
+      const base = projection(goal.x, goal.z);
+      ring(goal.x, goal.z, 0.55, '#516342');
+      ctx.fillStyle = '#566844';
+      ctx.fillRect(base.x - 1, base.y - 18, 2, 18);
+      polygon([{x:base.x+1,y:base.y-18},{x:base.x+13,y:base.y-14},{x:base.x+1,y:base.y-10}], '#dc9750', '#805b36');
     }
     [...world.clones, world.player]
       .sort((a, b) => depth(a.x, a.z) - depth(b.x, b.z))
@@ -393,20 +392,13 @@
       Number(keys.has('w') || keys.has('arrowup'));
     const c = Math.cos(camera.angle),
       s = Math.sin(camera.angle);
-    if (x || z) destination = null;
-    if (destination) {
-      const dx = destination.x - world.player.x,
-        dz = destination.z - world.player.z;
-      if (Math.hypot(dx, dz) > 0.18) return { x: dx, z: dz };
-      destination = null;
-    }
     return { x: x * c + z * s, z: -x * s + z * c };
   }
   function ui() {
     const a = world.player;
     const pct = Math.round((a.depth / P.HEIGHT) * 100);
     $('depth-text').textContent = `沉没 ${pct}%`;
-
+    $('depth-fill').style.width = `${pct}%`;
     $('player-state').textContent =
       a.hidden > 0
         ? '回到出生点…'
@@ -414,8 +406,10 @@
           ? `${P.MATERIALS[a.material].name}中 · ${a.moving ? '正在挣扎' : '慢慢下沉'}`
           : '站在安全地面';
     $('clone-count').textContent = world.clones.length;
+    $('resets').textContent = a.respawns;
+    $('coverage').textContent =
+      `${Math.round((world.cells.filter(Boolean).length / (P.SIZE * P.SIZE)) * 100)}%`;
     if (a.respawns > lastRespawns) {
-      destination = null;
       notify('噗通！回到安全区，再试一次吧。');
       lastRespawns = a.respawns;
     }
@@ -423,7 +417,8 @@
   function frame(time) {
     const dt = Math.min(0.05, (time - lastTime) / 1000 || 0);
     lastTime = time;
-    {
+    if (!paused) {
+      clock += dt;
       P.step(world, dt, movement());
       [world.player, ...world.clones].forEach((a) => splash(a, dt));
       for (let i = particles.length - 1; i >= 0; i--) {
@@ -465,27 +460,19 @@
   }
   function selectTool(next) {
     tool = next;
-    destination = pairStart = null;
+    world.player.destination = null;
     document.querySelectorAll('[data-tool]').forEach((b) => {
       const active = b.dataset.tool === tool;
       b.classList.toggle('active', active);
       b.setAttribute('aria-pressed', active);
     });
-    document
-      .querySelectorAll('[data-material]')
-      .forEach((b) =>
-        b.setAttribute(
-          'aria-pressed',
-          next === 'paint' && selected === b.dataset.material,
-        ),
-      );
+    $('clone').setAttribute('aria-pressed', tool === 'clone');
     $('tool-hint').textContent = {
-      walk: '点地面走过去，也可以按方向键移动。',
-      pair: '点两条小路的起点，两个伙伴一起出发。',
-      paint: '拖一拖，画出' + P.MATERIALS[selected].name + '小路。',
-      erase: '拖一拖，擦掉材料。绿色小岛是安全区。',
+      walk: '点沙盘去那里，再点可以改方向。',
+      paint: '左键涂画，右键擦除。试着画出一条流沙小路。',
+      erase: '左键拖动即可擦除。绿色出生区始终保持安全。',
       orbit: '拖动沙盘旋转视角；滚轮或滑块缩放画面。',
-      clone: '点击沙盘放置伙伴。他们会自动漫游，沉没后重新出发。',
+      clone: '点击沙盘放置克隆人。他们会自动漫游，沉没后重新出发。',
     }[tool];
     canvas.style.cursor = tool === 'orbit' ? 'grab' : 'crosshair';
     lastPaint = null;
@@ -513,7 +500,7 @@
     terrainDirty = true;
   }
   canvas.addEventListener('pointerdown', (event) => {
-    if (!event.isPrimary || drag) return;
+    if (drag || !event.isPrimary) return;
     if (event.button !== 0 && event.button !== 1 && event.button !== 2) return;
     event.preventDefault();
     canvas.focus({ preventScroll: true });
@@ -531,18 +518,10 @@
       canvas.style.cursor = 'grabbing';
       return;
     }
-    if (!drag.erase && (tool === 'walk' || tool === 'pair')) {
-      const p = unproject(pointer.x, pointer.y);
-      if (!inBounds(p)) return;
-      if (tool === 'walk') destination = p;
-      else if (!pairStart) {
-        pairStart = p;
-        $('tool-hint').textContent = '再点第二条小路的起点。';
-      } else {
-        const placed = P.spawnPair(world, pairStart, p);
-        selectTool('pair');
-        notify(placed ? '一起出发！' : '位置满啦，放不下两个伙伴。');
-        ui();
+    if (tool === 'walk') {
+      if (event.button === 0 && !paused) {
+        const goal = unproject(pointer.x, pointer.y);
+        P.setDestination(world, goal.x, goal.z);
       }
       return;
     }
@@ -552,8 +531,8 @@
         const clone = P.spawnClone(world, p.x, p.z);
         notify(
           clone
-            ? '伙伴已出发，观察他的脚步吧。'
-            : '沙盘已有 24 个伙伴，重置后可以重新放置。',
+            ? '克隆人已出发，观察他的脚步吧。'
+            : '沙盘已有 24 个克隆人，重置后可以重新放置。',
         );
         ui();
       }
@@ -572,8 +551,8 @@
         0.85,
       );
       terrainDirty = true;
-      fitScale();
-    } else if (tool === 'paint' || drag.erase) applyBrush(pointer, drag.erase);
+      resize();
+    } else if (tool !== 'walk' && (tool !== 'clone' || drag.erase)) applyBrush(pointer, drag.erase);
     drag.x = pointer.x;
     drag.y = pointer.y;
   });
@@ -590,7 +569,7 @@
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   function zoom(value) {
-    camera.zoom = P.clamp(value, 1, 1.8);
+    camera.zoom = P.clamp(value, 0.6, 1.6);
     $('zoom').value = Math.round(camera.zoom * 100);
     $('zoom-value').textContent = `${Math.round(camera.zoom * 100)}%`;
     resize();
@@ -609,10 +588,16 @@
   $('brush').addEventListener('input', (e) => {
     brush = Number(e.target.value);
     $('brush-value').textContent = brush;
+    $('brush-label').textContent = `画笔 · ${brush} 格`;
   });
   document.querySelectorAll('[data-material]').forEach((button) =>
     button.addEventListener('click', () => {
       selected = button.dataset.material;
+      document.querySelectorAll('[data-material]').forEach((b) => {
+        const active = b === button;
+        b.classList.toggle('selected', active);
+        b.setAttribute('aria-pressed', active);
+      });
       selectTool('paint');
     }),
   );
@@ -621,10 +606,27 @@
     .forEach((b) =>
       b.addEventListener('click', () => selectTool(b.dataset.tool)),
     );
+  $('clone').addEventListener('click', () => {
+    selectTool(tool === 'clone' ? 'paint' : 'clone');
+    if (tool === 'clone') notify('现在点击沙盘，放置一个克隆人。');
+  });
   $('view-reset').addEventListener('click', () => {
-    camera.angle = -0.22;
-    camera.tilt = 0.77;
+    camera.angle = -0.68;
+    camera.tilt = 0.6;
     zoom(1);
+  });
+  function setPaused(value) {
+    paused = value;
+    world.player.destination = null;
+    keys.clear();
+    $('pause').setAttribute('aria-pressed', paused);
+    $('pause').innerHTML = paused
+      ? '▶ <span>继续</span>'
+      : 'Ⅱ <span>暂停</span>';
+  }
+  $('pause').addEventListener('click', () => {
+    setPaused(!paused);
+    notify(paused ? '实验已暂停，仍然可以编辑沙盘。' : '实验继续。');
   });
   $('reset').addEventListener('click', () => {
     P.reset(world);
@@ -632,14 +634,34 @@
     ripples.length = 0;
     lastRespawns = 0;
     terrainDirty = true;
-    selectTool('walk');
-    seedPools();
-    $('view-reset').click();
+    setPaused(false);
     ui();
-    notify('四种材料准备好了。');
+    notify('沙盘已清空，开始你的下一次实验。');
+  });
+  function help(open) {
+    $('help-panel').hidden = !open;
+    $('help').setAttribute('aria-expanded', open);
+    keys.clear();
+    if (open) setPaused(true);
+  }
+  $('help').addEventListener('click', () => help($('help-panel').hidden));
+  $('help-close').addEventListener('click', () => {
+    help(false);
+    setPaused(false);
+    canvas.focus({ preventScroll: true });
   });
   document.addEventListener('keydown', (e) => {
-    if (e.target.matches('input,textarea,select')) return;
+    if (e.key === 'Escape') {
+      help(false);
+      release();
+      keys.clear();
+      return;
+    }
+    if (
+      e.target.matches('input,textarea,select,button') ||
+      !$('help-panel').hidden
+    )
+      return;
     const key = e.key.toLowerCase();
     if (
       [
@@ -654,6 +676,7 @@
       ].includes(key)
     ) {
       e.preventDefault();
+      world.player.destination = null;
       keys.add(key);
     }
   });
@@ -666,17 +689,24 @@
     keys.clear();
     lastTime = performance.now();
   });
-  function seedPools() {
-    P.paint(world, 10, 9, 3.5, 'sand');
-    P.paint(world, 19, 11, 3.6, 'chocolate');
-    P.paint(world, 15, 20, 3.8, 'ketchup');
-    P.paint(world, 7, 20, 3.2, 'cheese');
-  }
-  seedPools();
-  selectTool('walk');
+  document.querySelectorAll('[data-move]').forEach((b) => {
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      b.setPointerCapture(e.pointerId);
+      world.player.destination = null;
+      keys.add(b.dataset.move);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+      b.addEventListener(type, () => keys.delete(b.dataset.move));
+  });
+  // The first visit includes four sample pools; reset always produces a genuinely empty board.
+  P.paint(world, 10, 9, 3.5, 'sand');
+  P.paint(world, 27, 12, 4.3, 'chocolate');
+  P.paint(world, 22, 27, 4.6, 'ketchup');
+  P.paint(world, 8, 26, 3.8, 'cheese');
   new ResizeObserver(resize).observe(canvas);
   resize();
   ui();
-
+  selectTool(matchMedia('(pointer: coarse)').matches ? 'walk' : 'paint');
   requestAnimationFrame(frame);
 })();

@@ -1,7 +1,7 @@
 /* Independent deterministic simulation. Classic script so file:// works without a server. */
 (function (root) {
   'use strict';
-  const SIZE = 28;
+  const SIZE = 36;
   const HEIGHT = 1.85;
   const MAX_CLONES = 24;
   const MATERIALS = {
@@ -111,20 +111,10 @@
     world.clones.push(clone);
     return clone;
   }
-  function spawnPair(world, first, second) {
-    const starts = [first, second];
-    if (
-      world.clones.length + 2 > MAX_CLONES ||
-      starts.some((p) => !(p.x >= 0 && p.x < SIZE && p.z >= 0 && p.z < SIZE))
-    )
-      return false;
-    // Give both toys the same initial direction and time before free roaming.
-    const direction = first.x + second.x < SIZE ? 1 : -1;
-    for (const p of starts) {
-      const toy = spawnClone(world, p.x, p.z);
-      Object.assign(toy, { dx: direction, dz: 0, turn: 5 });
-    }
-    return true;
+  function setDestination(world, x, z) {
+    const player = world.player;
+    if (player.hidden || !(x >= 0 && z >= 0 && x < SIZE && z < SIZE)) return;
+    player.destination = { x: clamp(x, 0.35, SIZE - 0.35), z: clamp(z, 0.35, SIZE - 0.35) };
   }
   function reset(world) {
     world.cells.fill(null);
@@ -132,7 +122,7 @@
     world.player = actor(0, true);
     world.nextId = 1;
   }
-  function updateActor(world, a, dt, dx, dz) {
+  function updateActor(world, a, dt, dx, dz, maxDistance = Infinity) {
     if (a.hidden > 0) {
       a.hidden = Math.max(0, a.hidden - dt);
       if (a.hidden === 0) {
@@ -154,8 +144,9 @@
     const px = a.x,
       pz = a.z;
     if (trying) {
-      a.x = clamp(a.x + (dx / len) * speed * dt, 0.35, SIZE - 0.35);
-      a.z = clamp(a.z + (dz / len) * speed * dt, 0.35, SIZE - 0.35);
+      const distance = Math.min(speed * dt, maxDistance);
+      a.x = clamp(a.x + (dx / len) * distance, 0.35, SIZE - 0.35);
+      a.z = clamp(a.z + (dz / len) * distance, 0.35, SIZE - 0.35);
       a.heading = Math.atan2(dx, dz);
     }
     a.moving = Math.hypot(a.x - px, a.z - pz) > 0.0001;
@@ -174,7 +165,15 @@
   }
   function step(world, dt, move = { x: 0, z: 0 }) {
     dt = clamp(dt, 0, 0.05);
-    updateActor(world, world.player, dt, move.x, move.z);
+    const player = world.player;
+    if (move.x || move.z || player.hidden) player.destination = null;
+    const goal = player.destination;
+    if (goal) {
+      const dx = goal.x - player.x, dz = goal.z - player.z;
+      updateActor(world, player, dt, dx, dz, Math.hypot(dx, dz));
+      if (player.hidden || Math.hypot(goal.x - player.x, goal.z - player.z) < 0.01)
+        player.destination = null;
+    } else updateActor(world, player, dt, move.x, move.z);
     for (const a of world.clones) {
       a.turn -= dt;
       if (a.turn <= 0) {
@@ -196,10 +195,10 @@
     clamp,
     safe,
     createWorld,
+    setDestination,
     materialAt,
     paint,
     spawnClone,
-    spawnPair,
     reset,
     step,
   };
