@@ -41,9 +41,10 @@
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const safe = (x, z) => x >= 1 && x < 6 && z >= 1 && z < 6;
   const ROLES = {
-    boy: ['小男孩', 1], girl: ['小女孩', 1.12], cat: ['猫', 1.20], dog: ['狗', 1.30],
-    elephant: ['大象', 0.75], giraffe: ['长颈鹿', 1.08], elder: ['老人', 0.65], chef: ['厨师', 0.90],
+    boy: ['小男孩', 1], girl: ['小女孩', 1.30], cat: ['猫', 1.50], dog: ['狗', 1.75],
+    elephant: ['大象', 0.60], giraffe: ['长颈鹿', 1.15], elder: ['老人', 0.45], chef: ['厨师', 0.85],
   };
+  const roleIds = Object.keys(ROLES);
   function actor(id, player, role = 'boy') {
     return {
       id, role,
@@ -108,7 +109,8 @@
       z >= SIZE
     )
       return null;
-    const clone = actor(world.nextId++, false, world.player.role);
+    const role = roleIds[Math.floor(world.random() * roleIds.length)];
+    const clone = actor(world.nextId++, false, role);
     clone.x = clamp(x, 0.5, SIZE - 0.5);
     clone.z = clamp(z, 0.5, SIZE - 0.5);
     clone.turn = 0;

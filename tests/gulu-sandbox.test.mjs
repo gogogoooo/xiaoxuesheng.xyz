@@ -21,18 +21,32 @@ test('manual control and respawn cancel the flag, even on viscous ground', () =>
   assert.equal(w.player.x,3.5);
 });
 
-test('each role keeps its own pace under manual, guided and companion movement', () => {
-  assert.equal(new Set(Object.values(P.ROLES).map(([,speed]) => speed)).size, 8);
-  for (const [id,[,speed]] of Object.entries(P.ROLES)) {
-    for (const guided of [true,false]) {
-      const w=P.createWorld(); w.player.role=id;
-      const buddy=P.spawnClone(w,3.5,3.5);
+test('each successful placement draws one independent role and leaves the player alone', () => {
+  const ids = Object.keys(P.ROLES);
+  let draws = 0;
+  const w = P.createWorld(() => ((draws++ % ids.length) + 0.5) / ids.length);
+  assert.equal(P.spawnClone(w,-1,3),null);
+  for (let i=0;i<P.MAX_CLONES;i++) P.spawnClone(w,8,8);
+  assert.equal(P.spawnClone(w,8,8),null);
+  assert.equal(draws,P.MAX_CLONES);
+  assert.deepEqual(w.clones.map(a=>a.role),Array.from({length:P.MAX_CLONES},(_,i)=>ids[i%8]));
+  assert.equal(w.player.role,'boy');
+});
+
+test('companions cover role-specific distances on one path, retaining the same material drag', () => {
+  const roles=Object.entries(P.ROLES);
+  for (const [i,[id,[,speed]]] of roles.entries()) {
+    for (const material of [null,'chocolate']) {
+      const w=P.createWorld(()=>(i+0.5)/roles.length);
+      const buddy=P.spawnClone(w,12,12);
+      if (material) P.paint(w,12,12,4,material);
       Object.assign(buddy,{turn:10,dx:1,dz:0});
-      if (guided) P.setDestination(w,30,3.5);
-      for(let i=0;i<20;i++) P.step(w,.05,guided?undefined:{x:1,z:0});
-      assert.ok(Math.abs(w.player.x-3.5-3.7*speed)<1e-9);
-      assert.ok(Math.abs(buddy.x-3.5-1.7*speed)<1e-9);
-      w.player.role='chef'; assert.equal(buddy.role,id);
+      P.step(w,.05,{x:1,z:0});
+      const drag = material ? P.MATERIALS[material].viscosity : 1;
+      assert.equal(buddy.role,id);
+      assert.ok(Math.abs(buddy.x-12-1.7*speed*.05*drag)<1e-9);
+      assert.ok(Math.abs(w.player.x-3.5-3.7*.05)<1e-9);
     }
   }
+  assert.ok(P.ROLES.dog[1]/P.ROLES.elder[1]>3.8);
 });

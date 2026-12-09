@@ -1,4 +1,4 @@
-// Orthographic toy portraits, drawn from the same blocks on the board and in the picker.
+// Orthographic block figures for wandering companions.
 (function () {
   const ink = '#403d32',
     skin = '#f2cea1',
