@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#eaf5fb">
+  <meta name="description" content="三只小杯、八道小谜题，用 10 以内的数字量出刚刚好的水量。">
+  <title>三杯量水 · 网页小游戏</title>
+  <style>
+:root{color-scheme:light;--ink:#173c52;--muted:#476477;--line:#d9e8ef;--navy:#123e60;--teal:#187e85;--shadow:0 16px 34px #164b6811;font:16px/1.45 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;min-height:100dvh;color:var(--ink);background:radial-gradient(ellipse at 10% 1%,#fff4d8 0,transparent 33%),radial-gradient(ellipse at 80% 15%,#dcf5fc 0,transparent 55%),#edf7f9}
+button{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #086da0;outline-offset:3px}
+button:disabled{cursor:default}
+[hidden]{display:none!important}
+.shell{width:min(100% - 32px,660px);margin:0 auto;padding:clamp(12px,3vh,34px) 0 20px}
+.top,.brand,.progress{display:flex;align-items:center}
+.top{justify-content:space-between;gap:12px;margin-bottom:12px}
+.brand{gap:8px;min-width:0}
+.brand svg{width:42px;height:42px;background:#fff;border:1px solid #d9edf0;border-radius:13px;flex:none}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.22rem,4.8vw,1.75rem);font-weight:900;letter-spacing:.06em;white-space:nowrap}
+.progress{align-items:flex-end;flex-direction:column;gap:5px;font-size:.88rem;font-weight:800;white-space:nowrap;color:#28556e}
+#dots{display:flex;gap:4px}
+.dot{width:8px;height:8px;border-radius:50%;background:#d3e6ed;border:1px solid #bedce7}
+.dot.done{background:#71c8c3;border-color:#71c8c3}
+.dot.active{width:16px;border-radius:5px;background:#1d7289;border-color:#1d7289}
+.target{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:133px;border-radius:23px;padding:14px 24px;background:radial-gradient(circle at 84% 15%,#2e7893,transparent 55%),linear-gradient(130deg,#154a6d,#123450);color:#fff;box-shadow:var(--shadow)}
+.target-text{position:relative;z-index:1}
+.eyebrow{color:#c2e5f5;font-size:.87rem;letter-spacing:.13em;font-weight:800}
+.target h2{font-size:clamp(1.67rem,6vw,2.5rem);font-weight:900;line-height:1.15;white-space:nowrap;margin:3px 0 5px}
+.target strong{font-size:1.43em;color:#ffe698;font-variant-numeric:tabular-nums}
+.target h2 span{font-size:.67em}
+.target p:last-child{font-size:.91rem;color:#e6f7ff;font-weight:600}
+.target-art{position:absolute;width:190px;height:130px;right:13px;bottom:0}
+.bench{margin-top:12px;padding:11px 14px 13px;border:1px solid #d7e8ef;border-radius:23px;background:#fff;box-shadow:var(--shadow)}
+.signal{min-height:42px;display:grid;place-items:center;text-align:center;padding:7px 8px;background:#e9f5fc;border-radius:12px;color:#174c6e;font-weight:750;font-size:clamp(.89rem,3.6vw,1rem)}
+.signal[data-kind=hint]{background:#fff3ce;color:#6a4704}
+.signal[data-kind=win]{background:#dcf8ed;color:#0c5c4d}
+.signal[data-kind=invalid]{background:#fff0dd;color:#77431b}
+.cups{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:11px 0}
+.cup{position:relative;display:flex;align-items:center;flex-direction:column;min-width:0;gap:3px;padding:8px 4px 9px;background:var(--tint);border:2px solid transparent;border-radius:17px}
+.cup[data-cup="0"]{--tint:#e9f6ff;--rim:#3795ba;--rim-dark:#1f6b97}
+.cup[data-cup="1"]{--tint:#f1edff;--rim:#8d72c8;--rim-dark:#6248a1}
+.cup[data-cup="2"]{--tint:#e6f9f0;--rim:#479d89;--rim-dark:#22735e}
+@media (hover:hover){.cup:not([aria-disabled=true]):hover{border-color:var(--rim)}.actions button:not(:disabled):hover{border-color:#6fa6c4;background:#e8f5fe}}
+.cup[aria-pressed=true]{border-color:var(--rim-dark);box-shadow:inset 0 0 0 1px var(--rim-dark)}
+.cup.hint-cup:not([aria-pressed=true]){border-color:#a16b12;border-style:dashed}
+.cup.winning{border-color:#218370;box-shadow:inset 0 0 0 1px #218370}
+.cup[aria-disabled=true]{cursor:default}
+.cup-name{font-weight:850;font-size:1rem;white-space:nowrap}
+.capacity{color:#415e72;font-size:.82rem;white-space:nowrap}
+.glass-stage{width:100%;height:clamp(83px,14vh,123px);display:flex;justify-content:center;align-items:flex-end;padding:4px 4px 2px}
+.glass{position:relative;overflow:hidden;display:block;width:clamp(40px,var(--glass-width),86px);height:var(--glass-height);min-height:32px;border:2px solid var(--rim);border-top:0;border-radius:4px 4px 15px 15px;background:linear-gradient(135deg,#ffffffb9,#f9ffff23 65%);box-shadow:inset 0 -3px 0 #fff8,0 3px 0 #315b7620}
+.rim{position:absolute;z-index:2;top:0;left:0;right:0;height:5px;border-radius:50%;border:1px solid var(--rim);background:#f5fdffe9}
+.liquid{position:absolute;left:0;right:0;bottom:0;height:var(--fill);background:linear-gradient(0deg,#32a4e6,#6cd5f6);transition:height .3s ease;box-shadow:inset 0 2px 0 #1489bb8c}
+.cup.empty .liquid{box-shadow:none}
+.glass::after{content:"";position:absolute;top:13px;bottom:10px;left:18%;width:4px;border-radius:4px;background:#ffffffe0;pointer-events:none}
+.amount{display:block;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:.89rem;color:#315773;line-height:1.2}
+.amount strong{font-size:clamp(1.5rem,6vw,2rem);color:#123d61;font-weight:900;line-height:1}
+.tag{font-size:.82rem;font-weight:770;min-height:1.2em;white-space:nowrap;color:var(--rim-dark)}
+#stream{position:absolute;z-index:3;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#stream-path{fill:none;stroke:#1587bc;stroke-width:4;stroke-linecap:round;stroke-dasharray:2 7;opacity:0}
+#stream-path.flow{animation:flow .43s ease}
+@keyframes flow{0%{opacity:0;stroke-dashoffset:14}22%,65%{opacity:1}100%{opacity:0;stroke-dashoffset:-17}}
+.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.actions button,.finish button{min-height:44px;border:1px solid #d1e3ed;border-radius:12px;background:#f1f8fc;display:flex;align-items:center;justify-content:center;gap:5px;font-size:.92rem;font-weight:800;padding:5px 2px;white-space:nowrap}
+.actions button:disabled{opacity:.5}
+.actions svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.finish{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;padding:8px 10px;border-radius:13px;background:#dff7eb;color:#15594f;font-weight:850}
+.finish button{border-color:#226e66;background:#226e66;color:#fff;padding:6px 16px}
+.rule{margin-top:9px;text-align:center;color:var(--muted);font-size:.875rem}
+.rule span{font-weight:850;color:#2b566d}
+@media(max-width:400px){.target{padding:13px 15px;min-height:119px}.target-art{right:0;width:137px;height:106px}.bench{padding:9px}.cups{gap:6px}.cup{padding-inline:2px}.rule{line-height:1.4}}
+@media(max-width:345px){.shell{width:calc(100% - 20px)}.capacity,.tag{font-size:.76rem}.progress{gap:3px}.cup-name{font-size:.92rem}.target-art{width:112px}}
+@media(prefers-reduced-motion:reduce){.liquid{transition:none}#stream-path.flow{animation:none}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <div class="brand">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 7C19 15 11 22 11 30a13 13 0 0 0 26 0c0-8-8-15-13-23Z" fill="#9fe8ff" stroke="#1a5278" stroke-width="2.4"/><path d="M17 30c0-2 1-4 3-7" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/><circle cx="25" cy="31" r="1.5" fill="#174567"/><circle cx="31" cy="31" r="1.5" fill="#174567"/><path d="M26 35q2 2 4 0" fill="none" stroke="#174567" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <h1>三杯量水</h1>
+      </div>
+      <div class="progress">
+        <span id="level-label">第 1 关</span>
+        <div id="dots" aria-hidden="true"></div>
+      </div>
+    </header>
+
+    <section class="target" aria-labelledby="target-line">
+      <div class="target-text">
+        <p class="eyebrow">本关目标</p>
+        <h2 id="target-line">量出 <strong id="target-number">2</strong> <span>mL</span></h2>
+        <p>任意一杯刚刚好，就过关！</p>
+      </div>
+      <svg class="target-art" aria-hidden="true" viewBox="0 0 200 130" fill="none">
+        <path d="M72 34h66l-7 62a12 12 0 0 1-12 11H91a12 12 0 0 1-12-11l-7-62Z" fill="#eaffff" fill-opacity=".9" stroke="#9be4fa" stroke-width="3" transform="rotate(-12 105 67)"/>
+        <path d="M77 64c10 3 18-3 29-3 11 0 19 3 28 2l-4 34a10 10 0 0 1-10 9H90a10 10 0 0 1-10-9l-3-33Z" fill="#67d8fd" transform="rotate(-12 105 67)"/>
+        <ellipse cx="105" cy="35" rx="33" ry="6" fill="#c0f4ff" stroke="#9be4fa" stroke-width="3" transform="rotate(-12 105 67)"/>
+        <path d="M155 21v16m-8-8h16M48 54v14m-7-7h14" stroke="#f8de91" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="154" cy="83" r="6" stroke="#9be4fa" stroke-width="2"/>
+        <circle cx="61" cy="101" r="4" fill="#9be4fa"/>
+      </svg>
+    </section>
+
+    <section class="bench" aria-label="倒水区">
+      <div class="signal" id="signal" role="status" aria-live="polite">点一个有水的杯，再点接水的杯。</div>
+      <div class="cups" id="cups">
+        <svg id="stream" aria-hidden="true"><path id="stream-path"/></svg>
+      </div>
+      <div class="actions" aria-label="游戏操作">
+        <button type="button" id="undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10H4V6m0 4a8 8 0 1 1 1 8"/></svg>撤销</button>
+        <button type="button" id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7m-2-7V5m0 6h6"/></svg>重来</button>
+        <button type="button" id="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4M8 14a6 6 0 1 1 8 0c-.7.6-1 1.2-1 2H9c0-.8-.3-1.4-1-2Z"/></svg>提示</button>
+      </div>
+      <div id="finish" class="finish" hidden>
+        <span id="finish-text">量对啦！</span><button id="next" type="button">下一关</button>
+      </div>
+    </section>
+    <p class="rule"><span>倒水小规则</span> 出水杯空了，或接水杯满了，水就停。</p>
+  </main>
+  <script>
+'use strict';
+const startingWater = ([largest]) => [largest, 0, 0];
+
+function pour(capacity, water, from, to) {
+  if (from === to || ![0, 1, 2].includes(from) || ![0, 1, 2].includes(to)) return null;
+  const amount = Math.min(water[from], capacity[to] - water[to]);
+  if (amount <= 0) return null;
+  const next = [...water];
+  next[from] -= amount;
+  next[to] += amount;
+  return { next, amount };
+}
+
+const isWin = (water, target) => water.includes(target);
+
+function solve(capacity, initial, target) {
+  const queue = [{ water: initial, moves: [] }];
+  const seen = new Set([initial.join(',')]);
+  for (let head = 0; head < queue.length; head++) {
+    const { water, moves } = queue[head];
+    if (isWin(water, target)) return moves;
+    for (let from = 0; from < 3; from++) {
+      for (let to = 0; to < 3; to++) {
+        const result = pour(capacity, water, from, to);
+        if (!result) continue;
+        const key = result.next.join(',');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        queue.push({ water: result.next, moves: [...moves, { from, to }] });
+      }
+    }
+  }
+  return null;
+}
+
+const levels = [
+  { cap: [8, 5, 3], target: 2 },
+  { cap: [5, 3, 2], target: 1 },
+  { cap: [7, 5, 2], target: 4 },
+  { cap: [9, 6, 2], target: 5 },
+  { cap: [7, 4, 3], target: 2 },
+  { cap: [10, 5, 4], target: 3 },
+  { cap: [9, 6, 5], target: 2 },
+  { cap: [8, 5, 3], target: 4 },
+];
+
+
+const byId = (id) => document.getElementById(id);
+const cupNames = ['大杯', '中杯', '小杯'];
+const firstPrompt = '点一个有水的杯，再点接水的杯。';
+let level = 0;
+let water;
+let history;
+let selected;
+let hintFrom;
+let hintTo;
+let won;
+const board = byId('cups');
+const cupButtons = cupNames.map((name, i) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'cup';
+  button.dataset.cup = i;
+  button.innerHTML = '<span class="cup-name">' + name + '</span><span class="capacity"></span><span class="glass-stage" aria-hidden="true"><span class="glass"><span class="liquid"></span><span class="rim"></span></span></span><span class="amount"><strong></strong> mL</span><span class="tag" aria-hidden="true"></span>';
+  button.addEventListener('click', () => choose(i));
+  board.append(button);
+  return button;
+});
+const dots = levels.map(() => {
+  const marker = document.createElement('span');
+  byId('dots').append(marker);
+  return marker;
+});
+
+const puzzle = () => levels[level];
+
+function say(message, kind = 'normal') {
+  const output = byId('signal');
+  output.dataset.kind = kind;
+  output.textContent = message;
+}
+
+function setSelection(source = null, destination = null, suggestedSource = null) {
+  selected = source;
+  hintTo = destination;
+  hintFrom = suggestedSource;
+}
+
+function render() {
+  const { cap, target } = puzzle();
+  byId('level-label').textContent = '第 ' + (level + 1) + ' / ' + levels.length + ' 关';
+  byId('target-number').textContent = target;
+  dots.forEach((dot, i) => { dot.className = 'dot' + (i === level ? ' active' : i < level ? ' done' : ''); });
+  cupButtons.forEach((button, i) => {
+    const amount = water[i];
+    const winner = won && amount === target;
+    const pressed = selected === i;
+    button.classList.toggle('winning', winner);
+    button.classList.toggle('empty', !amount);
+    button.classList.toggle('hint-cup', hintTo === i || hintFrom === i);
+    button.setAttribute('aria-pressed', String(pressed));
+    button.setAttribute('aria-disabled', String(won));
+    button.setAttribute('aria-label', cupNames[i] + '，能装 ' + cap[i] + ' 毫升，现在有 ' + amount + ' 毫升');
+    button.style.setProperty('--fill', 100 * amount / cap[i] + '%');
+    button.style.setProperty('--glass-height', 24 + cap[i] * 7.6 + '%');
+    button.style.setProperty('--glass-width', 63 + cap[i] * 2 + '%');
+    button.querySelector('.capacity').textContent = '能装 ' + cap[i] + ' mL';
+    button.querySelector('.amount strong').textContent = amount;
+    button.querySelector('.tag').textContent = winner ? '正好！' : pressed ? '从这里倒' : hintFrom === i ? '先点它' : hintTo === i ? '倒给它' : '\u00a0';
+  });
+  byId('undo').disabled = !history.length;
+  byId('hint').disabled = won;
+  byId('finish').hidden = !won;
+  byId('finish-text').textContent = level === levels.length - 1 ? '八关全过啦！' : '量对啦！';
+  byId('next').textContent = level === levels.length - 1 ? '再玩一轮' : '下一关';
+}
+
+function markFlow(from, to) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = board.getBoundingClientRect();
+  const [start, end] = [from, to].map((i) => {
+    const rim = cupButtons[i].querySelector('.rim').getBoundingClientRect();
+    return [rim.x + rim.width / 2 - box.x, rim.y - box.y + 2];
+  });
+  const path = byId('stream-path');
+  const high = Math.min(start[1], end[1]) - 23;
+  path.classList.remove('flow');
+  path.setAttribute('d', 'M ' + start.join(' ') + ' Q ' + ((start[0] + end[0]) / 2) + ' ' + high + ' ' + end.join(' '));
+  path.getBoundingClientRect();
+  path.classList.add('flow');
+}
+
+function choose(i) {
+  if (won) return;
+  if (selected === null) {
+    if (!water[i]) {
+      say(cupNames[i] + '里还没水，先点有水的杯。', 'invalid');
+      return;
+    }
+    if (hintFrom === i) setSelection(i, hintTo);
+    else setSelection(i);
+    say('选中了' + cupNames[i] + '，再点接水的杯。');
+    render();
+    return;
+  }
+  if (i === selected) {
+    setSelection();
+    say('取消选择。' + firstPrompt);
+    render();
+    return;
+  }
+  const from = selected;
+  const { cap, target } = puzzle();
+  const result = pour(cap, water, from, i);
+  if (!result) {
+    say(cupNames[i] + '已满，换个杯子接水。', 'invalid');
+    return;
+  }
+  history.push(water);
+  water = result.next;
+  setSelection();
+  won = isWin(water, target);
+  if (won) {
+    const winnerNames = cupNames.filter((_, index) => water[index] === target);
+    say(winnerNames.join('和') + '正好有 ' + target + ' mL！', 'win');
+  } else say('倒了 ' + result.amount + ' mL。' + (water[from] === 0 ? cupNames[from] + '空啦。' : cupNames[i] + '满啦。'));
+  render();
+  markFlow(from, i);
+}
+
+function start() {
+  water = startingWater(puzzle().cap);
+  history = [];
+  won = false;
+  setSelection();
+  byId('stream-path').classList.remove('flow');
+  say(firstPrompt);
+  render();
+}
+
+byId('undo').addEventListener('click', () => {
+  if (!history.length) return;
+  water = history.pop();
+  won = false;
+  setSelection();
+  byId('stream-path').classList.remove('flow');
+  say('撤销了一步。' + firstPrompt);
+  render();
+});
+byId('reset').addEventListener('click', start);
+byId('hint').addEventListener('click', () => {
+  if (won) return;
+  const { cap, target } = puzzle();
+  const move = solve(cap, water, target)?.[0];
+  if (!move) {
+    say('这一步走不通，试试撤销或重来。', 'hint');
+    render();
+    return;
+  }
+  if (selected === move.from) {
+    setSelection(selected, move.to);
+    say('提示：再点' + cupNames[move.to] + '接水。', 'hint');
+  } else {
+    setSelection(null, move.to, move.from);
+    say('提示：先点' + cupNames[move.from] + '，再点' + cupNames[move.to] + '。', 'hint');
+  }
+  render();
+});
+byId('next').addEventListener('click', () => {
+  if (!won) return;
+  level = (level + 1) % levels.length;
+  start();
+  cupButtons[0].focus({ preventScroll: true });
+});
+start();
+  </script>
+</body>
+</html>

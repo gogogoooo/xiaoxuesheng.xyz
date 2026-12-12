@@ -152,6 +152,21 @@ export default function AppsPage() {
             </a>
           </div>
         </section>
+        <section className="app-demo-card" aria-labelledby="three-cups-water-title">
+          <div className="app-demo-card__copy">
+            <p className="app-demo-card__eyebrow">05 · 数学益智小游戏</p>
+            <h2 id="three-cups-water-title">三杯量水</h2>
+            <p>
+              用三个大小不同的杯子互相倒水，看看哪一杯能刚好量出题目要的水量。
+            </p>
+            <p className="app-demo-card__hint">
+              10 以内的数字 · 八道小关卡 · 手机触屏 · 无需登录
+            </p>
+            <a className="app-demo-card__link" href="/games/three-cups-water/">
+              开始量水 <ArrowUpRight aria-hidden="true" size={18} />
+            </a>
+          </div>
+        </section>
       </main>
     </SiteShell>
   );
