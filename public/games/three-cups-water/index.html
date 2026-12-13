@@ -5,7 +5,7 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#eaf5fb">
-  <meta name="description" content="三只小杯、八道小谜题，用 10 以内的数字量出刚刚好的水量。">
+  <meta name="description" content="三只小杯、十六道小谜题，用 10 以内的数字量出刚刚好的水量。">
   <title>三杯量水 · 网页小游戏</title>
   <style>
 :root{color-scheme:light;--ink:#173c52;--muted:#476477;--line:#d9e8ef;--navy:#123e60;--teal:#187e85;--shadow:0 16px 34px #164b6811;font:16px/1.45 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
@@ -177,6 +177,14 @@ const levels = [
   { cap: [10, 5, 4], target: 3 },
   { cap: [9, 6, 5], target: 2 },
   { cap: [8, 5, 3], target: 4 },
+  { cap: [6, 3, 2], target: 1 },
+  { cap: [9, 3, 2], target: 4 },
+  { cap: [7, 5, 3], target: 1 },
+  { cap: [9, 8, 5], target: 6 },
+  { cap: [10, 4, 3], target: 2 },
+  { cap: [9, 7, 3], target: 1 },
+  { cap: [8, 4, 3], target: 6 },
+  { cap: [10, 7, 5], target: 4 },
 ];
 
 
@@ -254,7 +262,7 @@ function render() {
   byId('undo').disabled = !history.length;
   byId('hint').disabled = won;
   byId('finish').hidden = !won;
-  byId('finish-text').textContent = level === levels.length - 1 && completedLevels.size === levels.length ? '八关全过啦！' : '量对啦！';
+  byId('finish-text').textContent = level === levels.length - 1 && completedLevels.size === levels.length ? '全部关卡都过啦！' : '量对啦！';
   byId('next').textContent = level === levels.length - 1 ? '再玩一轮' : '下一关';
 }
 
