@@ -160,7 +160,7 @@ export default function AppsPage() {
               用三个大小不同的杯子互相倒水，看看哪一杯能刚好量出题目要的水量。
             </p>
             <p className="app-demo-card__hint">
-              10 以内的数字 · 八道小关卡 · 手机触屏 · 无需登录
+              10 以内的数字 · 十六道小关卡 · 手机触屏 · 无需登录
             </p>
             <a className="app-demo-card__link" href="/games/three-cups-water/">
               开始量水 <ArrowUpRight aria-hidden="true" size={18} />
