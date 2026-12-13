@@ -23,10 +23,14 @@ button:disabled{cursor:default}
 h1,h2,p{margin:0}
 h1{font-size:clamp(1.22rem,4.8vw,1.75rem);font-weight:900;letter-spacing:.06em;white-space:nowrap}
 .progress{align-items:flex-end;flex-direction:column;gap:5px;font-size:.88rem;font-weight:800;white-space:nowrap;color:#28556e}
-#dots{display:flex;gap:4px}
-.dot{width:8px;height:8px;border-radius:50%;background:#d3e6ed;border:1px solid #bedce7}
-.dot.done{background:#71c8c3;border-color:#71c8c3}
-.dot.active{width:16px;border-radius:5px;background:#1d7289;border-color:#1d7289}
+#level-picker-toggle,.level-choice{min-height:44px;border:1px solid #b9d7e5;border-radius:11px;background:#f1f8fc;color:#174c6e;font-weight:850}
+#level-picker-toggle{padding:5px 13px}
+#level-picker-toggle[aria-expanded=true],.level-choice[aria-current=true]{background:#1d7289;border-color:#1d7289;color:#fff}
+.level-picker{margin-bottom:12px;padding:10px 12px 12px;border:1px solid #d7e8ef;border-radius:16px;background:#fff;box-shadow:var(--shadow)}
+.level-picker h2{font-size:1rem;margin:0 0 7px}
+.level-options{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.level-choice{padding:3px}
+@media(max-width:480px){.level-options{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .target{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:133px;border-radius:23px;padding:14px 24px;background:radial-gradient(circle at 84% 15%,#2e7893,transparent 55%),linear-gradient(130deg,#154a6d,#123450);color:#fff;box-shadow:var(--shadow)}
 .target-text{position:relative;z-index:1}
 .eyebrow{color:#c2e5f5;font-size:.87rem;letter-spacing:.13em;font-weight:800}
@@ -87,9 +91,14 @@ h1{font-size:clamp(1.22rem,4.8vw,1.75rem);font-weight:900;letter-spacing:.06em;w
       </div>
       <div class="progress">
         <span id="level-label">第 1 关</span>
-        <div id="dots" aria-hidden="true"></div>
+        <button type="button" id="level-picker-toggle" aria-expanded="false" aria-controls="level-picker">选关</button>
       </div>
     </header>
+
+    <section class="level-picker" id="level-picker" aria-labelledby="level-picker-title" hidden>
+      <h2 id="level-picker-title">想玩第几关？</h2>
+      <div class="level-options" id="level-options"></div>
+    </section>
 
     <section class="target" aria-labelledby="target-line">
       <div class="target-text">
@@ -192,10 +201,18 @@ const cupButtons = cupNames.map((name, i) => {
   board.append(button);
   return button;
 });
-const dots = levels.map(() => {
-  const marker = document.createElement('span');
-  byId('dots').append(marker);
-  return marker;
+const levelToggle = byId('level-picker-toggle');
+const levelPicker = byId('level-picker');
+const completedLevels = new Set();
+const levelButtons = levels.map((_, i) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'level-choice';
+  button.textContent = i + 1;
+  button.setAttribute('aria-label', '第 ' + (i + 1) + ' 关');
+  button.addEventListener('click', () => goToLevel(i));
+  byId('level-options').append(button);
+  return button;
 });
 
 const puzzle = () => levels[level];
@@ -216,7 +233,7 @@ function render() {
   const { cap, target } = puzzle();
   byId('level-label').textContent = '第 ' + (level + 1) + ' / ' + levels.length + ' 关';
   byId('target-number').textContent = target;
-  dots.forEach((dot, i) => { dot.className = 'dot' + (i === level ? ' active' : i < level ? ' done' : ''); });
+  levelButtons.forEach((button, i) => { button.setAttribute('aria-current', String(i === level)); });
   cupButtons.forEach((button, i) => {
     const amount = water[i];
     const winner = won && amount === target;
@@ -237,7 +254,7 @@ function render() {
   byId('undo').disabled = !history.length;
   byId('hint').disabled = won;
   byId('finish').hidden = !won;
-  byId('finish-text').textContent = level === levels.length - 1 ? '八关全过啦！' : '量对啦！';
+  byId('finish-text').textContent = level === levels.length - 1 && completedLevels.size === levels.length ? '八关全过啦！' : '量对啦！';
   byId('next').textContent = level === levels.length - 1 ? '再玩一轮' : '下一关';
 }
 
@@ -287,6 +304,7 @@ function choose(i) {
   setSelection();
   won = isWin(water, target);
   if (won) {
+    completedLevels.add(level);
     const winnerNames = cupNames.filter((_, index) => water[index] === target);
     say(winnerNames.join('和') + '正好有 ' + target + ' mL！', 'win');
   } else say('倒了 ' + result.amount + ' mL。' + (water[from] === 0 ? cupNames[from] + '空啦。' : cupNames[i] + '满啦。'));
@@ -294,15 +312,53 @@ function choose(i) {
   markFlow(from, i);
 }
 
-function start() {
+function start(announceLevel = false) {
   water = startingWater(puzzle().cap);
   history = [];
   won = false;
   setSelection();
   byId('stream-path').classList.remove('flow');
-  say(firstPrompt);
+  say(announceLevel ? '第 ' + (level + 1) + ' 关，量出 ' + puzzle().target + ' 毫升。' + firstPrompt : firstPrompt);
   render();
 }
+
+function setPicker(open) {
+  levelPicker.hidden = !open;
+  levelToggle.setAttribute('aria-expanded', String(open));
+}
+
+function updateLevelLink() {
+  const url = new URL(window.location.href);
+  if (url.searchParams.getAll('level').length === 1 && url.searchParams.get('level') === String(level + 1)) return;
+  url.searchParams.set('level', String(level + 1));
+  // Keep the current level shareable without adding a history entry for each move between levels.
+  try {
+    window.history.replaceState(window.history.state, '', url.href);
+  } catch {
+    // Restricted local-file previews can still switch levels without changing their address.
+  }
+}
+
+function goToLevel(index) {
+  setPicker(false);
+  if (index !== level) {
+    level = index;
+    start(true);
+  }
+  updateLevelLink();
+  cupButtons[0].focus({ preventScroll: true });
+}
+
+levelToggle.addEventListener('click', () => {
+  const opening = levelPicker.hidden;
+  setPicker(opening);
+  if (opening) levelButtons[level].focus({ preventScroll: true });
+});
+levelPicker.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  setPicker(false);
+  levelToggle.focus({ preventScroll: true });
+});
 
 byId('undo').addEventListener('click', () => {
   if (!history.length) return;
@@ -313,7 +369,7 @@ byId('undo').addEventListener('click', () => {
   say('撤销了一步。' + firstPrompt);
   render();
 });
-byId('reset').addEventListener('click', start);
+byId('reset').addEventListener('click', () => start());
 byId('hint').addEventListener('click', () => {
   if (won) return;
   const { cap, target } = puzzle();
@@ -334,11 +390,14 @@ byId('hint').addEventListener('click', () => {
 });
 byId('next').addEventListener('click', () => {
   if (!won) return;
-  level = (level + 1) % levels.length;
-  start();
-  cupButtons[0].focus({ preventScroll: true });
+  if (level === levels.length - 1) completedLevels.clear();
+  goToLevel((level + 1) % levels.length);
 });
-start();
+const levelParams = new URL(window.location.href).searchParams.getAll('level');
+const requestedLevel = levelParams.length === 1 && /^[1-9][0-9]*$/.test(levelParams[0]) ? Number(levelParams[0]) : 0;
+level = requestedLevel <= levels.length && requestedLevel > 0 ? requestedLevel - 1 : 0;
+if (levelParams.length) updateLevelLink();
+start(levelParams.length > 0);
   </script>
 </body>
 </html>
