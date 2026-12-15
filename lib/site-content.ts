@@ -46,6 +46,14 @@ export const siteSections: EntryCard[] = [
     label: '作品陈列室',
     accent: 'violet',
   },
+  {
+    slug: 'pi-pet',
+    title: 'Pi-Pet 电子宠物',
+    description: '和我的电子宠物聊聊天，把想留住的点子记下来。',
+    href: 'https://pet.xiaoxuesheng.xyz/',
+    label: '主人登录',
+    accent: 'green',
+  },
 ];
 
 export const labSubjects: SubjectCard[] = [
